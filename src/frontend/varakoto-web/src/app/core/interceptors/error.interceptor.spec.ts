@@ -72,4 +72,18 @@ describe('errorInterceptor', () => {
     expect(notificationService.currentNotification()?.type).toBe('error');
     expect(notificationService.currentNotification()?.messageBn).toContain('সার্ভারে সাময়িক সমস্যা');
   });
+
+  it('should not trigger global error notification for /locations/reverse fallback checks', () => {
+    http.get('/api/locations/reverse?lat=23.8&lng=90.3').subscribe({
+      next: () => expect.unreachable('Should have failed'),
+      error: (err) => {
+        expect(err).toBeTruthy();
+      }
+    });
+
+    const req = httpTesting.expectOne('/api/locations/reverse?lat=23.8&lng=90.3');
+    req.error(new ProgressEvent('error'), { status: 0, statusText: 'Offline' });
+
+    expect(notificationService.currentNotification()).toBeNull();
+  });
 });

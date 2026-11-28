@@ -250,11 +250,18 @@
         </div>
 
         <div class="guide-content">
+          @if (transitGuide()?.summaryRecommendation) {
+            <div class="best-route-banner">
+              <span class="best-route-icon">⭐</span>
+              <span class="best-route-text">{{ transitGuide()?.summaryRecommendation }}</span>
+            </div>
+          }
+
           <!-- Option A: Metro Rail (MRT Line-6) Fast Option -->
           @if (transitGuide()?.hasMetroOption) {
-            <div class="transit-card metro-card">
+            <div class="transit-card metro-card" [class.is-best-choice]="transitGuide()?.bestChoice === 'metro'">
               <div class="transit-card-top">
-                <span class="metro-pill">⚡ দ্রুততম বাহন</span>
+                <span class="metro-pill">{{ transitGuide()?.bestChoice === 'metro' ? '⭐ সেরা ও দ্রুততম' : '⚡ দ্রুততম বাহন' }}</span>
                 <span class="transit-name">মেট্রোরেল (MRT-6)</span>
                 <span class="transit-duration">~{{ fareService.toBengaliDigits(transitGuide()?.metroDurationMinutes || 0) }} মিনিট</span>
               </div>
@@ -278,9 +285,9 @@
 
           <!-- Option B: Direct City Buses -->
           @if (transitGuide()?.hasDirectBus) {
-            <div class="transit-card bus-card">
+            <div class="transit-card bus-card" [class.is-best-choice]="transitGuide()?.bestChoice === 'bus'">
               <div class="transit-card-top">
-                <span class="bus-pill">🚌 সরাসরি বাসসমূহ</span>
+                <span class="bus-pill">{{ transitGuide()?.bestChoice === 'bus' ? '⭐ সেরা সরাসরি বাস' : '🚌 সরাসরি বাসসমূহ' }}</span>
                 <span class="transit-name">চলমান বাস রুট</span>
               </div>
               <div class="bus-chips-wrap">
@@ -302,7 +309,7 @@
                 <span class="transit-name">স্বল্প দূরত্বের পথ</span>
               </div>
               <p class="short-advice-text">
-                এই দূরত্বের জন্য সরাসরি <strong>রিকশায়</strong> যাওয়া সবচেয়ে দ্রুত ও সুবিধাজনক। বাসের কোনো প্রয়োজন নেই।
+                {{ transitGuide()?.shortDistanceAdvice || 'এই দূরত্বের জন্য সরাসরি রিকশায় যাওয়া সবচেয়ে দ্রুত ও সুবিধাজনক।' }}
               </p>
             </div>
           }
@@ -325,7 +332,7 @@
             </div>
           }
 
-          <!-- Option E: Transfer Route (If not short, not metro, not direct bus) -->
+          <!-- Option E: Transfer Route (Real 1-transfer or local advice; never mentions Metro unless real) -->
           @if (transitGuide()?.hasTransferOption) {
             <div class="transit-card transfer-card">
               <div class="transit-card-top">
@@ -335,11 +342,11 @@
               <div class="transfer-steps-box">
                 <div class="transfer-step">
                   <span class="step-badge">১</span>
-                  <span class="step-desc"><strong>{{ transitGuide()?.nearestBoardingStop }}</strong> থেকে বাস বা মেট্রোয় <strong>{{ transitGuide()?.transferHub }}</strong> যান।</span>
+                  <span class="step-desc">{{ transitGuide()?.transferInstructionLeg1Bn || (transitGuide()?.nearestBoardingStop + ' থেকে লোকাল বাস বা সিএনজিতে ' + transitGuide()?.transferHub + ' যান।') }}</span>
                 </div>
                 <div class="transfer-step">
                   <span class="step-badge">২</span>
-                  <span class="step-desc">সেখান থেকে কানেক্টিং বাস অথবা সিএনজি/রিকশায় গন্তব্যে পৌঁছান।</span>
+                  <span class="step-desc">{{ transitGuide()?.transferInstructionLeg2Bn || 'সেখান থেকে কানেক্টিং বাস অথবা সিএনজি/রিকশায় গন্তব্যে পৌঁছান।' }}</span>
                 </div>
               </div>
             </div>

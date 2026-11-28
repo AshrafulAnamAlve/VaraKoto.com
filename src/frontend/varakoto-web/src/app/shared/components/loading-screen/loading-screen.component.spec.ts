@@ -38,4 +38,11 @@ describe('LoadingScreenComponent', () => {
     const compiled = fixture.nativeElement as HTMLElement;
     expect(compiled.querySelector('.vk-loading-wrapper')).toBeNull();
   });
+
+  it('should keep fare tag attached inside bouncing car group and render complete road mini-car', () => {
+    const compiled = fixture.nativeElement as HTMLElement;
+    expect(compiled.querySelector('.carb .tag')).toBeTruthy();
+    expect(compiled.querySelector('.road-container .drive .mini-car')).toBeTruthy();
+    expect(compiled.querySelectorAll('.mini-car .car-body').length).toBeGreaterThan(0);
+  });
 });

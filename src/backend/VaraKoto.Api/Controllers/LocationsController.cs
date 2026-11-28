@@ -18,8 +18,8 @@ public class LocationsController : ControllerBase
     [HttpGet("search")]
     public async Task<IActionResult> Search(
         [FromQuery] string? q,
-        [FromQuery] string? district,
         [FromQuery] int limit = 8,
+        [FromQuery] string? district = null,
         CancellationToken cancellationToken = default)
     {
         var sanitizedQuery = InputSanitizer.Sanitize(q);
@@ -28,8 +28,11 @@ public class LocationsController : ControllerBase
             return Ok(Array.Empty<object>());
         }
 
+        var clampedLimit = Math.Clamp(limit, 1, 20);
         var sanitizedDistrict = InputSanitizer.Sanitize(district);
-        var results = await _locationService.SearchLocationsAsync(sanitizedQuery, Math.Clamp(limit, 1, 20), sanitizedDistrict, cancellationToken);
+        var results = string.IsNullOrWhiteSpace(sanitizedDistrict)
+            ? await _locationService.SearchLocationsAsync(sanitizedQuery, clampedLimit, cancellationToken)
+            : await _locationService.SearchLocationsAsync(sanitizedQuery, clampedLimit, sanitizedDistrict, cancellationToken);
         return Ok(results);
     }
 

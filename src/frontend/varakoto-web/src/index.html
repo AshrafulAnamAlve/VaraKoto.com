@@ -17,10 +17,22 @@
   <meta property="og:description" content="বাংলাদেশের বাস, রিকশা, সিএনজি এবং বাইকের সঠিক ও নির্ভরযোগ্য ভাড়ার তথ্য।">
   <meta property="og:type" content="website">
 
-  <link rel="icon" type="image/x-icon" href="favicon.ico">
+  <link rel="icon" type="image/svg+xml" href="favicon.svg">
+  <link rel="icon" type="image/x-icon" href="favicon.ico" sizes="any">
+  <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Baloo+Da+2:wght@500;600;700;800&display=swap" rel="stylesheet">
+
+  <script>
+    (function () {
+      try {
+        var saved = localStorage.getItem('vk_theme');
+        var dark = saved === 'dark' || (!saved && window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches);
+        document.documentElement.setAttribute('data-theme', dark ? 'dark' : 'light');
+      } catch (e) {}
+    })();
+  </script>
 
   <style>
     /* Native App Boot Splash Screen (Displays instantly while Angular initializes) */
@@ -117,8 +129,8 @@
 
     .boot-road-container {
       position: relative;
-      width: min(260px, 82vw);
-      height: 40px;
+      width: min(280px, 84vw);
+      height: 56px;
       overflow: hidden;
       margin-top: 6px;
       z-index: 2;
@@ -136,24 +148,25 @@
       position: absolute;
       left: 8px;
       right: 8px;
-      bottom: 5px;
+      bottom: 5.5px;
       height: 3px;
       background-image: repeating-linear-gradient(90deg, #FFC93C 0, #FFC93C 14px, transparent 14px, transparent 28px);
       animation: b-dash 0.5s linear infinite;
     }
     .boot-drive {
       position: absolute;
-      bottom: 8px;
-      left: -14%;
-      width: 42px;
-      height: 26px;
+      bottom: 11px;
+      left: -52px;
+      width: 46px;
+      height: 42px;
       animation: b-drive 3s linear infinite;
+      will-change: left;
     }
     .boot-mini-car {
-      width: 42px;
-      height: 38px;
+      width: 46px;
+      height: 42px;
       display: block;
-      margin-top: -11px;
+      animation: b-car-bounce 0.42s ease-in-out infinite;
     }
 
     /* Keyframes */
@@ -162,27 +175,39 @@
     @keyframes b-scratch { from { transform: rotate(-5deg); } to { transform: rotate(5deg); } }
     @keyframes b-look { 0%, 100% { transform: translateX(-3px); } 50% { transform: translateX(4px); } }
     @keyframes b-drop { 0% { opacity: 0; transform: translateY(0); } 20% { opacity: 1; } 100% { opacity: 0; transform: translateY(22px); } }
-    @keyframes b-carb { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-1.5px); } }
+    @keyframes b-carb { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-2px); } }
+    @keyframes b-car-bounce { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-1.5px); } }
     @keyframes b-qm { 0% { opacity: 0; transform: translateY(10px) scale(0.6) rotate(-10deg); } 20% { opacity: 1; } 70% { opacity: 1; transform: translateY(-14px) scale(1) rotate(8deg); } 100% { opacity: 0; transform: translateY(-26px) scale(1.05) rotate(12deg); } }
     @keyframes b-swing { 0%, 100% { transform: rotate(-8deg); } 50% { transform: rotate(8deg); } }
     @keyframes b-bulb { 0%, 70% { opacity: 0; transform: scale(0.2); } 80% { opacity: 1; transform: scale(1.2); } 88%, 94% { opacity: 1; transform: scale(1); } 100% { opacity: 0; transform: scale(0.2); } }
     @keyframes b-dash { from { background-position: 0 0; } to { background-position: -28px 0; } }
-    @keyframes b-drive { from { left: -14%; } to { left: 105%; } }
+    @keyframes b-drive { from { left: -52px; } to { left: calc(100% + 6px); } }
     @keyframes b-pulse { 0%, 100% { opacity: 0.85; transform: scale(0.98); } 50% { opacity: 1; transform: scale(1); } }
 
-    /* Dark Mode Auto-Detect */
-    @media (prefers-color-scheme: dark) {
-      #app-boot-splash {
-        background-color: #07221E;
-        color: #FFF6E5;
-      }
-      .boot-logo-title .v { color: #34D399; }
-      .boot-logo-title .k { color: #FF671F; }
-      .boot-logo-title .d { color: #FFF6E5; }
-      .boot-logo-subline { color: #FFC93C; }
-      .boot-msg { color: #FFF6E5; }
-      .boot-road-track { background: #0B2420; border: 1px solid rgba(255, 246, 229, 0.15); }
+    /* Dark Mode Overrides (syncs with localStorage vk_theme or system preference) */
+    html[data-theme="dark"] #app-boot-splash {
+      background-color: #07221E;
+      color: #FFF6E5;
     }
+    html[data-theme="dark"] .boot-skyline {
+      color: #37E6A3;
+      opacity: 0.14;
+    }
+    html[data-theme="dark"] .boot-logo-title .v { color: #34D399; }
+    html[data-theme="dark"] .boot-logo-title .k { color: #FF671F; }
+    html[data-theme="dark"] .boot-logo-title .d { color: #FFF6E5; }
+    html[data-theme="dark"] .boot-logo-subline { color: #FFC93C; }
+    html[data-theme="dark"] .boot-msg { color: #FFF6E5; }
+    html[data-theme="dark"] .boot-road-track { background: #0B2420; border: 1px solid rgba(255, 246, 229, 0.16); }
+    html[data-theme="dark"] .boot-svg-car-body { fill: #FFF6E5; stroke: #37E6A3; }
+    html[data-theme="dark"] .boot-svg-car-window { fill: #0B4F44; stroke: #0B4F44; }
+    html[data-theme="dark"] .boot-svg-roof-box { fill: #FFC93C; stroke: #07221E; }
+    html[data-theme="dark"] .boot-svg-roof-qm { stroke: #0B4F44; }
+    html[data-theme="dark"] .boot-svg-roof-dot { fill: #0B4F44; }
+    html[data-theme="dark"] .boot-svg-pole { stroke: #8CE6C8; }
+    html[data-theme="dark"] .boot-svg-tire { fill: #0E2B26; stroke: #FFF6E5; }
+    html[data-theme="dark"] .boot-qm.qm3 { fill: #34D399; }
+    html[data-theme="dark"] .boot-ground-shadow { fill: #000000; opacity: 0.35; }
   </style>
 </head>
 <body>
@@ -207,8 +232,8 @@
 
       <!-- Main Character Stage -->
       <svg class="boot-character-stage" viewBox="0 -10 420 350" aria-hidden="true">
-        <ellipse class="boot-shadow" cx="130" cy="322" rx="62" ry="9" fill="#0B4F44" opacity="0.14"></ellipse>
-        <ellipse cx="312" cy="322" rx="92" ry="9" fill="#0B4F44" opacity="0.14"></ellipse>
+        <ellipse class="boot-shadow boot-ground-shadow" cx="130" cy="322" rx="62" ry="9" fill="#0B4F44" opacity="0.14"></ellipse>
+        <ellipse class="boot-ground-shadow" cx="312" cy="322" rx="92" ry="9" fill="#0B4F44" opacity="0.14"></ellipse>
         <text class="boot-qm qm1" x="36" y="120" font-family="'Baloo Da 2',sans-serif" font-weight="800" font-size="58" fill="#E5570A" stroke="#17302B" stroke-width="3" paint-order="stroke">?</text>
         <text class="boot-qm qm2" x="190" y="96" font-family="'Baloo Da 2',sans-serif" font-weight="800" font-size="44" fill="#FFC93C" stroke="#17302B" stroke-width="3" paint-order="stroke">?</text>
         <text class="boot-qm qm3" x="62" y="52" font-family="'Baloo Da 2',sans-serif" font-weight="800" font-size="38" fill="#0B4F44" stroke="#17302B" stroke-width="3" paint-order="stroke">?</text>
@@ -219,28 +244,28 @@
           <path d="M130 -4 V4 M95 12 L101 18 M165 12 L159 18 M87 40 H95 M165 40 H173" stroke="#17302B" stroke-width="3.5" stroke-linecap="round" fill="none"></path>
         </g>
         <g class="boot-carb">
-          <path d="M320 118 V190" stroke="#17302B" stroke-width="4" stroke-linecap="round" fill="none"></path>
+          <path class="boot-svg-pole" d="M320 112 V190" stroke="#17302B" stroke-width="4" stroke-linecap="round" fill="none"></path>
           <g transform="translate(232 179) scale(1.35)">
-            <rect x="50" y="8" width="30" height="22" rx="6" fill="#E5570A" stroke="#17302B" stroke-width="3"></rect>
-            <path d="M58 16 C58 11 72 11 72 16 C72 20 65 20 65 24" fill="none" stroke="#FFF6E5" stroke-width="3" stroke-linecap="round"></path>
-            <circle cx="65" cy="27.5" r="1.8" fill="#FFF6E5"></circle>
-            <path d="M30 56 L45 36 Q47 30 54 30 L82 30 Q89 30 92 36 L104 56 Z" fill="#0B4F44" stroke="#17302B" stroke-width="3" stroke-linejoin="round"></path>
-            <rect x="8" y="54" width="104" height="34" rx="14" fill="#0B4F44" stroke="#17302B" stroke-width="3"></rect>
-            <path d="M42 54 L52 38 L66 38 L66 54 Z M72 54 L72 38 L82 38 L90 54 Z" fill="#FFF6E5" stroke="#FFF6E5" stroke-width="3" stroke-linejoin="round"></path>
+            <rect class="boot-svg-roof-box" x="50" y="8" width="30" height="22" rx="6" fill="#E5570A" stroke="#17302B" stroke-width="3"></rect>
+            <path class="boot-svg-roof-qm" d="M58 16 C58 11 72 11 72 16 C72 20 65 20 65 24" fill="none" stroke="#FFF6E5" stroke-width="3" stroke-linecap="round"></path>
+            <circle class="boot-svg-roof-dot" cx="65" cy="27.5" r="1.8" fill="#FFF6E5"></circle>
+            <path class="boot-svg-car-body" d="M30 56 L45 36 Q47 30 54 30 L82 30 Q89 30 92 36 L104 56 Z" fill="#0B4F44" stroke="#17302B" stroke-width="3" stroke-linejoin="round"></path>
+            <rect class="boot-svg-car-body" x="8" y="54" width="104" height="34" rx="14" fill="#0B4F44" stroke="#17302B" stroke-width="3"></rect>
+            <path class="boot-svg-car-window" d="M42 54 L52 38 L66 38 L66 54 Z M72 54 L72 38 L82 38 L90 54 Z" fill="#FFF6E5" stroke="#FFF6E5" stroke-width="3" stroke-linejoin="round"></path>
             <rect x="102" y="62" width="8" height="8" rx="3" fill="#FFC93C"></rect>
             <rect x="10" y="62" width="8" height="8" rx="3" fill="#E5570A"></rect>
-            <circle cx="32" cy="90" r="14" fill="#17302B" stroke="#FFF6E5" stroke-width="3"></circle>
+            <circle class="boot-svg-tire" cx="32" cy="90" r="14" fill="#17302B" stroke="#FFF6E5" stroke-width="3"></circle>
             <circle cx="32" cy="90" r="6" fill="#FFC93C"></circle>
-            <circle cx="90" cy="90" r="14" fill="#17302B" stroke="#FFF6E5" stroke-width="3"></circle>
+            <circle class="boot-svg-tire" cx="90" cy="90" r="14" fill="#17302B" stroke="#FFF6E5" stroke-width="3"></circle>
             <circle cx="90" cy="90" r="6" fill="#FFC93C"></circle>
           </g>
-        </g>
-        <g class="boot-tag">
-          <path d="M320 112 L338 138" stroke="#17302B" stroke-width="3" fill="none"></path>
-          <circle cx="320" cy="112" r="5" fill="#FFF6E5" stroke="#17302B" stroke-width="3"></circle>
-          <rect x="312" y="134" width="92" height="44" rx="12" fill="#FFC93C" stroke="#17302B" stroke-width="4"></rect>
-          <circle cx="324" cy="146" r="4" fill="#FFF6E5" stroke="#17302B" stroke-width="2.5"></circle>
-          <text x="360" y="166" text-anchor="middle" font-family="'Baloo Da 2',sans-serif" font-weight="800" font-size="24" fill="#17302B">৳ ?</text>
+          <g class="boot-tag">
+            <path class="boot-svg-pole" d="M320 112 L338 138" stroke="#17302B" stroke-width="3" fill="none"></path>
+            <circle cx="320" cy="112" r="5" fill="#FFF6E5" stroke="#17302B" stroke-width="3"></circle>
+            <rect x="312" y="134" width="92" height="44" rx="12" fill="#FFC93C" stroke="#17302B" stroke-width="4"></rect>
+            <circle cx="324" cy="146" r="4" fill="#FFF6E5" stroke="#17302B" stroke-width="2.5"></circle>
+            <text x="358" y="165" text-anchor="middle" font-family="'Baloo Da 2',sans-serif" font-weight="800" font-size="24" fill="#17302B">৳ ?</text>
+          </g>
         </g>
         <g class="boot-hb">
           <rect x="106" y="248" width="22" height="64" rx="8" fill="#2B3A67" stroke="#17302B" stroke-width="4.5"></rect>
@@ -295,15 +320,17 @@
         <div class="boot-dash"></div>
         <div class="boot-drive">
           <svg viewBox="0 0 120 110" class="boot-mini-car" aria-hidden="true">
-            <rect x="50" y="8" width="30" height="22" rx="6" fill="#E5570A"></rect>
-            <path d="M58 16 C58 11 72 11 72 16 C72 20 65 20 65 24" fill="none" stroke="#FFF6E5" stroke-width="3" stroke-linecap="round"></path>
-            <circle cx="65" cy="27.5" r="1.8" fill="#FFF6E5"></circle>
-            <path d="M30 56 L45 36 Q47 30 54 30 L82 30 Q89 30 92 36 L104 56 Z" fill="#0B4F44"></path>
-            <rect x="8" y="54" width="104" height="34" rx="14" fill="#0B4F44"></rect>
-            <path d="M42 54 L52 38 L66 38 L66 54 Z M72 54 L72 38 L82 38 L90 54 Z" fill="#FFF6E5" stroke="#FFF6E5" stroke-width="3" stroke-linejoin="round"></path>
-            <circle cx="32" cy="90" r="14" fill="#17302B" stroke="#FFF6E5" stroke-width="3"></circle>
+            <rect class="boot-svg-roof-box" x="50" y="8" width="30" height="22" rx="6" fill="#E5570A"></rect>
+            <path class="boot-svg-roof-qm" d="M58 16 C58 11 72 11 72 16 C72 20 65 20 65 24" fill="none" stroke="#FFF6E5" stroke-width="3" stroke-linecap="round"></path>
+            <circle class="boot-svg-roof-dot" cx="65" cy="27.5" r="1.8" fill="#FFF6E5"></circle>
+            <path class="boot-svg-car-body" d="M30 56 L45 36 Q47 30 54 30 L82 30 Q89 30 92 36 L104 56 Z" fill="#0B4F44"></path>
+            <rect class="boot-svg-car-body" x="8" y="54" width="104" height="34" rx="14" fill="#0B4F44"></rect>
+            <path class="boot-svg-car-window" d="M42 54 L52 38 L66 38 L66 54 Z M72 54 L72 38 L82 38 L90 54 Z" fill="#FFF6E5" stroke="#FFF6E5" stroke-width="3" stroke-linejoin="round"></path>
+            <rect x="102" y="62" width="8" height="8" rx="3" fill="#FFC93C"></rect>
+            <rect x="10" y="62" width="8" height="8" rx="3" fill="#E5570A"></rect>
+            <circle class="boot-svg-tire" cx="32" cy="90" r="14" fill="#17302B" stroke="#FFF6E5" stroke-width="3"></circle>
             <circle cx="32" cy="90" r="6" fill="#FFC93C"></circle>
-            <circle cx="90" cy="90" r="14" fill="#17302B" stroke="#FFF6E5" stroke-width="3"></circle>
+            <circle class="boot-svg-tire" cx="90" cy="90" r="14" fill="#17302B" stroke="#FFF6E5" stroke-width="3"></circle>
             <circle cx="90" cy="90" r="6" fill="#FFC93C"></circle>
           </svg>
         </div>

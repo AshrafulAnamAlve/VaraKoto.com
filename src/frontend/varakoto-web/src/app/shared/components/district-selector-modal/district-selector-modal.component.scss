@@ -1,10 +1,11 @@
 .modal-backdrop {
   position: fixed;
   inset: 0;
-  background-color: rgba(0, 0, 0, 0.65);
-  backdrop-filter: blur(5px);
-  -webkit-backdrop-filter: blur(5px);
-  z-index: 1000;
+  background-color: rgba(0, 0, 0, 0.72);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+  z-index: 3000;
+  isolation: isolate;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -118,7 +119,7 @@
       box-shadow: 0 4px 12px rgba(11, 79, 68, 0.2);
     }
 
-    [data-theme="dark"] & {
+    :host-context([data-theme="dark"]) & {
       color: #37E6A3 !important;
       border-color: #37E6A3 !important;
       background: rgba(55, 230, 163, 0.12) !important;
@@ -298,7 +299,7 @@
           font-weight: 700;
         }
 
-        [data-theme="dark"] & {
+        :host-context([data-theme="dark"]) & {
           background-color: rgba(55, 230, 163, 0.15) !important;
           border-color: #37E6A3 !important;
 

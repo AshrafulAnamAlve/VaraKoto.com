@@ -146,6 +146,36 @@
     white-space: nowrap;
     text-align: center;
   }
+
+  .map-gps-notice {
+    position: absolute;
+    top: 56px;
+    right: 12px;
+    left: 52px;
+    z-index: 1000;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 0.45rem 0.75rem;
+    background: rgba(255, 248, 240, 0.96);
+    border: 1px solid rgba(229, 87, 10, 0.45);
+    border-radius: 10px;
+    color: #B44106;
+    font-size: 0.78rem;
+    font-weight: 600;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.16);
+
+    .notice-dismiss {
+      background: transparent;
+      border: none;
+      color: inherit;
+      cursor: pointer;
+      font-weight: 700;
+      padding: 2px 4px;
+      flex-shrink: 0;
+    }
+  }
 }
 
 .modal-footer {

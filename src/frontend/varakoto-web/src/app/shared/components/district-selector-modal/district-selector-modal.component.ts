@@ -38,6 +38,7 @@ export class DistrictSelectorModalComponent {
   }
 
   async detectGps(): Promise<void> {
+    if (this.isDetectingGps()) return;
     this.isDetectingGps.set(true);
     this.gpsError.set(null);
 

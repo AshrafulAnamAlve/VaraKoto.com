@@ -34,9 +34,11 @@ export interface FareCalculationRequestModel {
   fromLatitude?: number | null;
   fromLongitude?: number | null;
   fromName?: string | null;
+  fromDistrict?: string | null;
   toLatitude?: number | null;
   toLongitude?: number | null;
   toName?: string | null;
+  toDistrict?: string | null;
   transportCode?: string;
   manualDistanceKm?: number | null;
   includeAllTransports?: boolean;

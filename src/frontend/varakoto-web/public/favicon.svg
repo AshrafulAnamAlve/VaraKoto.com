@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="VaraKoto.com Logo">
+  <rect x="2" y="2" width="60" height="60" rx="15" fill="#0B4F44" stroke="#37E6A3" stroke-opacity="0.28" stroke-width="1.5"/>
+  <g transform="translate(7 8.5) scale(0.4167)">
+    <!-- Yellow Roof Sign with '?' -->
+    <rect x="46" y="4" width="36" height="25" rx="7" fill="#FFC93C"/>
+    <path d="M57 14 C57 8.5 71 8.5 71 14 C71 18.5 64 18.5 64 22.5" fill="none" stroke="#0B4F44" stroke-width="4" stroke-linecap="round"/>
+    <circle cx="64" cy="26.5" r="2.2" fill="#0B4F44"/>
+
+    <!-- Cream Car Body -->
+    <path d="M29 56 L45 35 Q48 29 55 29 L81 29 Q88 29 91 35 L105 56 Z" fill="#FFF6E5"/>
+    <rect x="7" y="54" width="106" height="35" rx="15" fill="#FFF6E5"/>
+
+    <!-- Windows -->
+    <path d="M41 54 L51 37 L64 37 L64 54 Z M70 54 L70 37 L81 37 L89 54 Z" fill="#0B4F44" stroke="#0B4F44" stroke-width="3" stroke-linejoin="round"/>
+
+    <!-- Front & Rear Lights -->
+    <rect x="102" y="63" width="9" height="9" rx="3.5" fill="#E5570A"/>
+    <rect x="9" y="63" width="9" height="9" rx="3.5" fill="#E5570A"/>
+
+    <!-- Wheels -->
+    <circle cx="32" cy="91" r="15" fill="#17302B" stroke="#FFF6E5" stroke-width="3.5"/>
+    <circle cx="32" cy="91" r="6.5" fill="#FFC93C"/>
+    <circle cx="90" cy="91" r="15" fill="#17302B" stroke="#FFF6E5" stroke-width="3.5"/>
+    <circle cx="90" cy="91" r="6.5" fill="#FFC93C"/>
+  </g>
+</svg>

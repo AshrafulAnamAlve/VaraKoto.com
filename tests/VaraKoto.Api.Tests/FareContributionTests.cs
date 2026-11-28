@@ -380,6 +380,9 @@ public class FareContributionTests : IDisposable
         public Task<IReadOnlyList<LocationDto>> SearchLocationsAsync(string query, int limit = 8, CancellationToken cancellationToken = default) =>
             Task.FromResult<IReadOnlyList<LocationDto>>([]);
 
+        public Task<IReadOnlyList<LocationDto>> SearchLocationsAsync(string query, int limit, string? district, CancellationToken cancellationToken = default) =>
+            Task.FromResult<IReadOnlyList<LocationDto>>([]);
+
         public Task<LocationDto?> ReverseGeocodeAsync(decimal latitude, decimal longitude, CancellationToken cancellationToken = default) =>
             Task.FromResult<LocationDto?>(null);
 

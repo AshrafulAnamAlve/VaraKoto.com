@@ -188,7 +188,7 @@ describe('FareResultCardComponent', () => {
     // Default route should be 0 (Best route)
     expect(component.selectedRouteIndex()).toBe(0);
     expect(component.activeRouteName()).toBe('রুট ১ (সেরা রুট)');
-    expect(component.route1ViaText()).toContain('রোকেয়া সরণি');
+    expect(component.route1ViaText()).toContain('রোকেয়া সরণি');
 
     // Toggle to alternative route
     const routeChangedSpy = vi.spyOn(component.routeChanged, 'emit');
@@ -220,5 +220,42 @@ describe('FareResultCardComponent', () => {
 
     component.selectRoute(0);
     expect(component.selectedRouteIndex()).toBe(0);
+  });
+
+  it('should render best summary recommendation and never mention fake metro on non-metro transfer routes', () => {
+    fareService.latestResult.set({
+      ...mockResult,
+      fromLocation: {
+        id: 101,
+        nameEn: 'Zindabazar',
+        nameBn: 'জিন্দাবাজার',
+        displayName: 'জিন্দাবাজার, সিলেট',
+        latitude: 24.8963,
+        longitude: 91.8715,
+        district: 'Sylhet',
+        isHub: true,
+        source: 'Hub'
+      },
+      toLocation: {
+        id: 102,
+        nameEn: 'Tilagarh',
+        nameBn: 'টিলাগড়',
+        displayName: 'টিলাগড়, সিলেট',
+        latitude: 24.8995,
+        longitude: 91.9012,
+        district: 'Sylhet',
+        isHub: true,
+        source: 'Hub'
+      },
+      distanceKm: 4.5,
+      estimatedDurationMinutes: 16
+    });
+    fixture.detectChanges();
+
+    const compiled = fixture.nativeElement as HTMLElement;
+    const guideBox = compiled.querySelector('.transit-guide-box');
+    expect(guideBox).toBeTruthy();
+    expect(guideBox?.querySelector('.best-route-banner')).toBeTruthy();
+    expect(guideBox?.textContent).not.toContain('মেট্রো');
   });
 });

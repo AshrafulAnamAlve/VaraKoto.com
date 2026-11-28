@@ -159,13 +159,30 @@ public class HybridLocationService : ILocationService
                 var displayName = root.TryGetProperty("display_name", out var dnProp) ? dnProp.GetString() ?? string.Empty : string.Empty;
                 var address = root.TryGetProperty("address", out var addrProp) ? addrProp : default;
 
-                var road = address.ValueKind == JsonValueKind.Object && address.TryGetProperty("road", out var roadProp) ? roadProp.GetString() : null;
-                var suburb = address.ValueKind == JsonValueKind.Object && address.TryGetProperty("suburb", out var subProp) ? subProp.GetString() : null;
-                var city = address.ValueKind == JsonValueKind.Object && address.TryGetProperty("city", out var cityProp) ? cityProp.GetString() : null;
-                var state = address.ValueKind == JsonValueKind.Object && address.TryGetProperty("state", out var stateProp) ? stateProp.GetString() : null;
+                var suburb = GetAddressField(address, "suburb");
+                var neighbourhood = GetAddressField(address, "neighbourhood");
+                var quarter = GetAddressField(address, "quarter");
+                var road = GetAddressField(address, "road");
+                var town = GetAddressField(address, "town");
+                var village = GetAddressField(address, "village");
+                var cityDistrict = GetAddressField(address, "city_district");
+                var city = GetAddressField(address, "city");
+                var county = GetAddressField(address, "county");
+                var stateDistrict = GetAddressField(address, "state_district");
+                var state = GetAddressField(address, "state");
 
-                var cleanName = suburb ?? road ?? city ?? displayName.Split(',').FirstOrDefault()?.Trim() ?? "Detected Location";
-                var cleanDistrict = city ?? state ?? "Bangladesh";
+                var cleanName = suburb
+                    ?? neighbourhood
+                    ?? quarter
+                    ?? road
+                    ?? town
+                    ?? village
+                    ?? cityDistrict
+                    ?? city
+                    ?? displayName.Split(',').FirstOrDefault()?.Trim()
+                    ?? "Detected Location";
+                var rawDistrict = city ?? stateDistrict ?? county ?? state ?? "Bangladesh";
+                var cleanDistrict = CleanDistrictLabel(rawDistrict);
 
                 var result = new LocationDto
                 {
@@ -185,7 +202,55 @@ public class HybridLocationService : ILocationService
         }
         catch (Exception ex)
         {
-            _logger.LogWarning(ex, "Reverse geocoding failed for ({Lat}, {Lng})", latitude, longitude);
+            _logger.LogWarning(ex, "Nominatim reverse geocoding failed for ({Lat}, {Lng})", latitude, longitude);
+        }
+
+        // 3. Fallback to Photon reverse geocoding
+        try
+        {
+            var photonUrl = $"https://photon.komoot.io/reverse?lat={latitude.ToString(CultureInfo.InvariantCulture)}&lon={longitude.ToString(CultureInfo.InvariantCulture)}";
+            var photonResp = await _httpClient.GetAsync(photonUrl, cancellationToken);
+            if (photonResp.IsSuccessStatusCode)
+            {
+                using var doc = await JsonDocument.ParseAsync(await photonResp.Content.ReadAsStreamAsync(cancellationToken), cancellationToken: cancellationToken);
+                if (doc.RootElement.TryGetProperty("features", out var features) &&
+                    features.ValueKind == JsonValueKind.Array &&
+                    features.GetArrayLength() > 0)
+                {
+                    var props = features[0].GetProperty("properties");
+                    var name = GetAddressField(props, "name")
+                        ?? GetAddressField(props, "street")
+                        ?? GetAddressField(props, "district")
+                        ?? GetAddressField(props, "city");
+                    var dist = CleanDistrictLabel(
+                        GetAddressField(props, "city")
+                        ?? GetAddressField(props, "county")
+                        ?? GetAddressField(props, "state")
+                        ?? "Bangladesh");
+
+                    if (!string.IsNullOrWhiteSpace(name))
+                    {
+                        var photonResult = new LocationDto
+                        {
+                            NameEn = name,
+                            NameBn = name,
+                            DisplayName = $"{name}, {dist}",
+                            Latitude = latitude,
+                            Longitude = longitude,
+                            District = dist,
+                            IsHub = false,
+                            Source = "Geocoding"
+                        };
+
+                        _memoryCache.Set(cacheKey, photonResult, TimeSpan.FromMinutes(30));
+                        return photonResult;
+                    }
+                }
+            }
+        }
+        catch (Exception ex)
+        {
+            _logger.LogWarning(ex, "Photon reverse geocoding failed for ({Lat}, {Lng})", latitude, longitude);
         }
 
         // Fallback simple coordinate label
@@ -198,6 +263,28 @@ public class HybridLocationService : ILocationService
             Longitude = longitude,
             Source = "Coordinate"
         };
+    }
+
+    private static string? GetAddressField(JsonElement obj, string propertyName)
+    {
+        if (obj.ValueKind != JsonValueKind.Object) return null;
+        if (!obj.TryGetProperty(propertyName, out var prop)) return null;
+        var val = prop.GetString()?.Trim();
+        return string.IsNullOrWhiteSpace(val) ? null : val;
+    }
+
+    private static string CleanDistrictLabel(string raw)
+    {
+        if (string.IsNullOrWhiteSpace(raw)) return "Bangladesh";
+        var cleaned = raw.Trim();
+        foreach (var suffix in new[] { " District", " Division", " জেলা", " বিভাগ", " মহানগর", " City Corporation" })
+        {
+            if (cleaned.EndsWith(suffix, StringComparison.OrdinalIgnoreCase))
+            {
+                cleaned = cleaned[..^suffix.Length].Trim();
+            }
+        }
+        return string.IsNullOrWhiteSpace(cleaned) ? raw.Trim() : cleaned;
     }
 
     public async Task<LocationDto> GetOrCreateLocationAsync(decimal latitude, decimal longitude, string nameEn, string nameBn, CancellationToken cancellationToken = default)

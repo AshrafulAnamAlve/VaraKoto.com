@@ -79,6 +79,39 @@ export class DistrictService {
     return nearest;
   }
 
+  syncDistrictByNameOrCoords(districtName?: string | null, lat?: number, lng?: number): District | null {
+    const cleaned = (districtName || '')
+      .normalize('NFC')
+      .replace(/\s*(District|Division|City Corporation|জেলা|বিভাগ|মহানগর)\s*$/i, '')
+      .trim()
+      .toLowerCase();
+
+    if (cleaned) {
+      const byName = this.allDistricts.find(d =>
+        d.nameEn.toLowerCase() === cleaned ||
+        d.nameBn.normalize('NFC').toLowerCase() === cleaned ||
+        cleaned.includes(d.nameEn.toLowerCase()) ||
+        cleaned.includes(d.nameBn.normalize('NFC').toLowerCase())
+      );
+      if (byName) {
+        if (this.currentDistrict().id !== byName.id) {
+          this.setDistrict(byName);
+        }
+        return byName;
+      }
+    }
+
+    if (typeof lat === 'number' && typeof lng === 'number' && lat >= 20.0 && lat <= 27.0 && lng >= 88.0 && lng <= 93.0) {
+      const nearest = this.findNearestDistrict(lat, lng);
+      if (this.currentDistrict().id !== nearest.id) {
+        this.setDistrict(nearest);
+      }
+      return nearest;
+    }
+
+    return null;
+  }
+
   getPopularHubsForCurrentDistrict(): LocationDto[] {
     const district = this.currentDistrict();
     const districtKey = district.id.toLowerCase();

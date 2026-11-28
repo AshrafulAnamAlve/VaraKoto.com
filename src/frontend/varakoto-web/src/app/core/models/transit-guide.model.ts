@@ -1,3 +1,5 @@
+export type BestTransitChoice = 'rickshaw' | 'metro' | 'bus' | 'transfer' | 'coach';
+
 export interface TransitGuide {
   isShortDistance: boolean;
   shortDistanceAdvice?: string;
@@ -22,7 +24,10 @@ export interface TransitGuide {
   transferHub?: string;
   firstLegBus?: string;
   secondLegBus?: string;
+  transferInstructionLeg1Bn?: string;
+  transferInstructionLeg2Bn?: string;
 
+  bestChoice?: BestTransitChoice;
   summaryRecommendation: string;
 }
 
@@ -31,6 +36,8 @@ export interface MetroStation {
   nameBn: string;
   nameEn: string;
   order: number;
+  latitude: number;
+  longitude: number;
   aliases: string[];
 }
 
@@ -39,4 +46,10 @@ export interface BusRouteInfo {
   nameEn: string;
   stops: string[]; // List of stop names (lowercased or normalized)
   stopsBn: string[];
+}
+
+export interface StopCoordinate {
+  lat: number;
+  lng: number;
+  labelBn: string;
 }

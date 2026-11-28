@@ -45,6 +45,7 @@ public class FareCalculationService : IFareCalculationService
             request.FromLatitude, 
             request.FromLongitude, 
             request.FromName, 
+            request.FromDistrict,
             "Origin", 
             isManualDistance,
             excludeLocationId: null,
@@ -56,6 +57,7 @@ public class FareCalculationService : IFareCalculationService
             request.ToLatitude, 
             request.ToLongitude, 
             request.ToName, 
+            request.ToDistrict,
             "Destination", 
             isManualDistance,
             excludeLocationId: namesAreDistinct && fromLoc.Id > 0 ? fromLoc.Id : null,
@@ -72,7 +74,7 @@ public class FareCalculationService : IFareCalculationService
                 DisplayName = request.ToName!.Trim(),
                 Latitude = 23.8103m,
                 Longitude = 90.4125m,
-                District = "নতুন এলাকা",
+                District = string.IsNullOrWhiteSpace(request.ToDistrict) ? "নতুন এলাকা" : request.ToDistrict.Trim(),
                 IsHub = false,
                 Source = "CustomManual"
             };
@@ -537,17 +539,25 @@ public class FareCalculationService : IFareCalculationService
         decimal? latitude, 
         decimal? longitude, 
         string? name, 
+        string? requestDistrict,
         string label, 
         bool allowCustomFallback,
         int? excludeLocationId,
         CancellationToken cancellationToken)
     {
+        var cleanRequestDistrict = string.IsNullOrWhiteSpace(requestDistrict) ? null : requestDistrict.Trim();
+
         if (locationId.HasValue && locationId.Value > 0)
         {
             var dbLoc = await _context.Locations.FindAsync([locationId.Value], cancellationToken);
             if (dbLoc != null && (excludeLocationId == null || dbLoc.Id != excludeLocationId.Value))
             {
-                return MapToDto(dbLoc);
+                var dto = MapToDto(dbLoc);
+                if (string.IsNullOrWhiteSpace(dto.District) && cleanRequestDistrict != null)
+                {
+                    dto.District = cleanRequestDistrict;
+                }
+                return dto;
             }
         }
 
@@ -559,6 +569,20 @@ public class FareCalculationService : IFareCalculationService
                 name ?? "Custom Location", 
                 name ?? "নির্দিষ্ট স্থান", 
                 cancellationToken);
+
+            if (string.IsNullOrWhiteSpace(resolved.District) && cleanRequestDistrict != null)
+            {
+                resolved.District = cleanRequestDistrict;
+                if (resolved.Id > 0)
+                {
+                    var dbEntity = await _context.Locations.FindAsync([resolved.Id], cancellationToken);
+                    if (dbEntity != null && string.IsNullOrWhiteSpace(dbEntity.District))
+                    {
+                        dbEntity.District = cleanRequestDistrict;
+                        await _context.SaveChangesAsync(cancellationToken);
+                    }
+                }
+            }
 
             return resolved;
         }

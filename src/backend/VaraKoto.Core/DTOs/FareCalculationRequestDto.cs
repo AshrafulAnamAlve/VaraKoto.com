@@ -8,10 +8,12 @@ public class FareCalculationRequestDto
     public decimal? FromLatitude { get; set; }
     public decimal? FromLongitude { get; set; }
     public string? FromName { get; set; }
+    public string? FromDistrict { get; set; }
 
     public decimal? ToLatitude { get; set; }
     public decimal? ToLongitude { get; set; }
     public string? ToName { get; set; }
+    public string? ToDistrict { get; set; }
 
     /// <summary>
     /// Specific transport code to highlight: "bus", "rickshaw", "cng", "bike", or "all"

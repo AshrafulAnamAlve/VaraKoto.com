@@ -88,6 +88,33 @@ describe('LocationService', () => {
     req.flush(mockLocation);
   });
 
+  it('should fall back to nearest local hub when backend reverse geocoding fails inside Bangladesh', () => {
+    let resolved: LocationDto | null = null;
+    service.reverse(23.8069, 90.3687).subscribe(result => {
+      resolved = result;
+    });
+
+    const req = httpTesting.expectOne(`${baseUrl}/locations/reverse?lat=23.8069&lng=90.3687`);
+    req.error(new ProgressEvent('error'), { status: 0, statusText: 'Offline' });
+
+    expect(resolved).toBeTruthy();
+    expect((resolved as unknown as LocationDto).nameBn).toContain('মিরপুর');
+    expect((resolved as unknown as LocationDto).district).toBeTruthy();
+  });
+
+  it('should skip Bangladesh backend reverse endpoint when coordinates are outside Bangladesh', () => {
+    let resolved: LocationDto | null = null;
+    service.reverse(51.5074, -0.1278).subscribe(result => {
+      resolved = result;
+    });
+
+    httpTesting.expectNone(`${baseUrl}/locations/reverse?lat=51.5074&lng=-0.1278`);
+    const photonReq = httpTesting.expectOne('https://photon.komoot.io/reverse?lat=51.5074&lon=-0.1278');
+    photonReq.flush({ features: [] });
+
+    expect(resolved).toBeNull();
+  });
+
   it('should call route distance API with endpoints', () => {
     const mockDistance: DistanceResultDto = {
       distanceKm: 7.5,
@@ -169,6 +196,10 @@ describe('LocationService', () => {
       const rajshahi = service.searchLocalHubs('Shaheb Bazar', 'rajshahi', 5);
       expect(rajshahi.length).toBeGreaterThan(0);
       expect(rajshahi.some(r => r.nameEn.includes('Saheb Bazar') || r.nameBn.includes('সাহেব বাজার'))).toBe(true);
+
+      const tilagarh = service.searchLocalHubs('টিলাগড়', 'sylhet', 5);
+      expect(tilagarh.length).toBeGreaterThan(0);
+      expect(tilagarh.some(r => r.nameEn.includes('Tilagarh'))).toBe(true);
     });
   });
 });

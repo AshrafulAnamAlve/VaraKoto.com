@@ -151,5 +151,36 @@ describe('FareFinderCardComponent', () => {
 
     expect(component.selectedFrom()?.id).toBe(1);
     expect(component.isDetectingGps()).toBe(false);
+    expect(component.gpsError()).toBeNull();
+  });
+
+  it('should display gpsError and reset spinner when geolocation fails', () => {
+    vi.spyOn(locationService, 'detectBrowserLocation').mockReturnValue(
+      throwError(() => new Error('ব্রাউজারে লোকেশন পারমিশন ব্লক করা আছে।'))
+    );
+
+    component.detectCurrentLocation();
+
+    expect(component.isDetectingGps()).toBe(false);
+    expect(component.gpsError()).toContain('লোকেশন পারমিশন');
+  });
+
+  it('should set gpsNotice, sync district, and seed mapPicker coordinates on approximate fallback', () => {
+    vi.spyOn(locationService, 'detectBrowserLocation').mockReturnValue(
+      of({ latitude: 24.8949, longitude: 91.8687, isApproximate: true, approximateCity: 'Sylhet' })
+    );
+    vi.spyOn(locationService, 'reverse').mockReturnValue(of(null));
+
+    component.detectCurrentLocation();
+
+    expect(component.isDetectingGps()).toBe(false);
+    expect(component.selectedFrom()?.latitude).toBe(24.8949);
+    expect(component.selectedFrom()?.district).toBe('Sylhet');
+    expect(component.districtService.currentDistrict().id).toBe('sylhet');
+    expect(component.gpsNotice()).toContain('আনুমানিক অবস্থান');
+
+    component.openMapPicker('from');
+    expect(component.mapPickerLat()).toBe(24.8949);
+    expect(component.mapPickerLng()).toBe(91.8687);
   });
 });

@@ -36,8 +36,8 @@ export const errorInterceptor: HttpInterceptorFn = (req, next) => {
         friendlyMessage = 'সার্ভারে সাময়িক সমস্যা হয়েছে। আমাদের টেকনিক্যাল টিম কাজ করছে।';
       }
 
-      // Display global notification unless request is silent search
-      if (!req.url.includes('/locations/search')) {
+      // Display global notification unless request is silent autocomplete or reverse lookup
+      if (!req.url.includes('/locations/search') && !req.url.includes('/locations/reverse')) {
         notificationService.showError(friendlyMessage);
       }
 

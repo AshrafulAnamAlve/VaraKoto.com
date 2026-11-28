@@ -52,6 +52,7 @@ export class MapPickerModalComponent implements OnDestroy {
   readonly placeName = signal<string>('');
   readonly isReverseGeocoding = signal<boolean>(false);
   readonly isDetectingGps = signal<boolean>(false);
+  readonly gpsError = signal<string | null>(null);
 
   private map?: L.Map;
   private marker?: L.Marker;
@@ -64,6 +65,7 @@ export class MapPickerModalComponent implements OnDestroy {
         this.currentLat.set(this.initialLat() || 23.8103);
         this.currentLng.set(this.initialLng() || 90.4125);
         this.placeName.set(this.initialName() || '');
+        this.gpsError.set(null);
 
         // Wait for DOM to render modal container before initializing Leaflet
         setTimeout(() => {
@@ -133,7 +135,7 @@ export class MapPickerModalComponent implements OnDestroy {
     }, 300);
 
     if (!this.placeName()) {
-      this.fetchAddressForCoordinates(lat, lng);
+      this.fetchAddressForCoordinates(lat, lng, false);
     }
   }
 
@@ -146,27 +148,29 @@ export class MapPickerModalComponent implements OnDestroy {
   }
 
   updateCoordinates(lat: number, lng: number): void {
+    this.gpsError.set(null);
     this.currentLat.set(Number(lat.toFixed(6)));
     this.currentLng.set(Number(lng.toFixed(6)));
-    this.fetchAddressForCoordinates(lat, lng);
+    this.fetchAddressForCoordinates(lat, lng, true);
   }
 
-  private fetchAddressForCoordinates(lat: number, lng: number): void {
+  private fetchAddressForCoordinates(lat: number, lng: number, overwriteExisting: boolean = true): void {
     this.isReverseGeocoding.set(true);
+    if (overwriteExisting) {
+      this.placeName.set('');
+    }
     this.locationService.reverse(lat, lng).subscribe({
       next: (loc) => {
         this.isReverseGeocoding.set(false);
         if (loc) {
           this.placeName.set(loc.nameBn || loc.displayName || loc.nameEn);
-        } else {
-          if (!this.placeName()) {
-            this.placeName.set(`চিহ্নিত স্থান (${lat.toFixed(3)}, ${lng.toFixed(3)})`);
-          }
+        } else if (overwriteExisting || !this.placeName()) {
+          this.placeName.set(`চিহ্নিত স্থান (${lat.toFixed(3)}, ${lng.toFixed(3)})`);
         }
       },
       error: () => {
         this.isReverseGeocoding.set(false);
-        if (!this.placeName()) {
+        if (overwriteExisting || !this.placeName()) {
           this.placeName.set(`চিহ্নিত স্থান (${lat.toFixed(3)}, ${lng.toFixed(3)})`);
         }
       }
@@ -174,22 +178,29 @@ export class MapPickerModalComponent implements OnDestroy {
   }
 
   detectUserLocation(): void {
+    if (this.isDetectingGps()) return;
     this.isDetectingGps.set(true);
+    this.gpsError.set(null);
     this.locationService.detectBrowserLocation().subscribe({
       next: (coords) => {
         this.isDetectingGps.set(false);
-        this.currentLat.set(coords.latitude);
-        this.currentLng.set(coords.longitude);
+        this.currentLat.set(Number(coords.latitude.toFixed(6)));
+        this.currentLng.set(Number(coords.longitude.toFixed(6)));
 
         if (this.map && this.marker) {
           const latLng = L.latLng(coords.latitude, coords.longitude);
           this.marker.setLatLng(latLng);
-          this.map.setView(latLng, 15);
+          this.map.setView(latLng, coords.isApproximate ? 12 : 15);
         }
-        this.fetchAddressForCoordinates(coords.latitude, coords.longitude);
+
+        if (coords.isApproximate) {
+          this.gpsError.set('জিপিএস না থাকায় নেটওয়ার্ক আনুমানিক এলাকায় ম্যাপ নেওয়া হয়েছে — সঠিক জায়গায় পিন ট্যাপ করুন।');
+        }
+        this.fetchAddressForCoordinates(coords.latitude, coords.longitude, true);
       },
-      error: () => {
+      error: (err: any) => {
         this.isDetectingGps.set(false);
+        this.gpsError.set(err?.message || 'জিপিএস অবস্থান পাওয়া যায়নি। ম্যাপে সরাসরি ট্যাপ করে পিন করুন।');
       }
     });
   }

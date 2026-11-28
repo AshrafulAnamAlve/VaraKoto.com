@@ -2,7 +2,7 @@ import { Component, OnInit, HostListener, inject, output, signal } from '@angula
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { Subject } from 'rxjs';
-import { debounceTime, distinctUntilChanged, switchMap, map } from 'rxjs/operators';
+import { debounceTime, distinctUntilChanged, switchMap, map, finalize } from 'rxjs/operators';
 import { LocationService } from '../../../../core/services/location.service';
 import { DistrictService } from '../../../../core/services/district.service';
 import { FareService } from '../../../../core/services/fare.service';
@@ -44,12 +44,15 @@ export class FareFinderCardComponent implements OnInit {
   // Geolocation detection
   readonly isDetectingGps = signal<boolean>(false);
   readonly gpsError = signal<string | null>(null);
+  readonly gpsNotice = signal<string | null>(null);
   readonly validationMessage = signal<string | null>(null);
 
   // Map Picker Modal Signals
   readonly isMapPickerOpen = signal<boolean>(false);
   readonly mapPickerField = signal<'from' | 'to'>('from');
   readonly mapPickerTitle = signal<string>('ম্যাপ থেকে স্থান নির্বাচন করুন');
+  readonly mapPickerLat = signal<number>(23.8103);
+  readonly mapPickerLng = signal<number>(90.4125);
 
   // Manual Distance Option
   readonly isManualDistanceActive = signal<boolean>(false);
@@ -205,6 +208,8 @@ export class FareFinderCardComponent implements OnInit {
   onFromInput(value: string): void {
     this.fromQuery.set(value);
     this.validationMessage.set(null);
+    this.gpsError.set(null);
+    this.gpsNotice.set(null);
     if (this.selectedFrom() && this.selectedFrom()?.displayName !== value) {
       this.selectedFrom.set(null);
     }
@@ -334,6 +339,8 @@ export class FareFinderCardComponent implements OnInit {
   clearFrom(): void {
     this.fromQuery.set('');
     this.selectedFrom.set(null);
+    this.gpsError.set(null);
+    this.gpsNotice.set(null);
     this.showFromDropdown.set(false);
     this.fromSuggestions.set([]);
   }
@@ -346,20 +353,26 @@ export class FareFinderCardComponent implements OnInit {
   }
 
   openMapPicker(field: 'from' | 'to'): void {
+    const existing = field === 'from' ? this.selectedFrom() : this.selectedTo();
+    const fallbackCenter = this.districtService.currentDistrict().center;
     this.mapPickerField.set(field);
     this.mapPickerTitle.set(field === 'from' ? 'যাত্রার শুরুর স্থান ম্যাপে নির্বাচন করুন 📍' : 'গন্তব্য স্থান ম্যাপে নির্বাচন করুন 🏁');
+    this.mapPickerLat.set(existing?.latitude || fallbackCenter.lat);
+    this.mapPickerLng.set(existing?.longitude || fallbackCenter.lng);
     this.isMapPickerOpen.set(true);
     this.showFromDropdown.set(false);
     this.showToDropdown.set(false);
   }
 
   onLocationPickedFromMap(loc: SelectedMapLocation): void {
+    const currentDistrict = this.districtService.currentDistrict().nameEn;
     const locDto: LocationDto = {
       nameEn: loc.name,
       nameBn: loc.name,
       displayName: loc.displayName,
       latitude: loc.latitude,
       longitude: loc.longitude,
+      district: currentDistrict,
       isHub: false,
       source: 'MapPicker'
     };
@@ -367,6 +380,8 @@ export class FareFinderCardComponent implements OnInit {
     if (this.mapPickerField() === 'from') {
       this.selectedFrom.set(locDto);
       this.fromQuery.set(loc.name);
+      this.gpsError.set(null);
+      this.gpsNotice.set(null);
     } else {
       this.selectedTo.set(locDto);
       this.toQuery.set(loc.name);
@@ -404,8 +419,13 @@ export class FareFinderCardComponent implements OnInit {
   }
 
   detectCurrentLocation(): void {
+    if (this.isDetectingGps()) return;
     this.isDetectingGps.set(true);
     this.gpsError.set(null);
+    this.gpsNotice.set(null);
+    this.validationMessage.set(null);
+    this.showFromDropdown.set(false);
+    this.showToDropdown.set(false);
 
     this.nativeMobile.hapticImpact('light');
     this.locationService.detectBrowserLocation().pipe(
@@ -413,30 +433,51 @@ export class FareFinderCardComponent implements OnInit {
         this.locationService.reverse(coords.latitude, coords.longitude).pipe(
           map((loc) => ({ loc, coords }))
         )
-      )
+      ),
+      finalize(() => {
+        this.isDetectingGps.set(false);
+      })
     ).subscribe({
       next: ({ loc, coords }) => {
-        this.isDetectingGps.set(false);
+        const syncedDistrict = this.districtService.syncDistrictByNameOrCoords(
+          loc?.district || coords.approximateCity,
+          coords.latitude,
+          coords.longitude
+        );
+        const resolvedDistrict = loc?.district || syncedDistrict?.nameEn || this.districtService.currentDistrict().nameEn;
+
         if (loc) {
-          this.selectFrom(loc);
+          this.selectFrom({
+            ...loc,
+            latitude: coords.latitude,
+            longitude: coords.longitude,
+            district: resolvedDistrict
+          });
           this.nativeMobile.hapticSuccess();
         } else {
+          const fallbackLabel = syncedDistrict
+            ? `${syncedDistrict.nameBn} (${coords.latitude.toFixed(3)}, ${coords.longitude.toFixed(3)})`
+            : 'আমার বর্তমান অবস্থান';
           const fallbackLoc: LocationDto = {
-            nameBn: 'আমার বর্তমান অবস্থান',
-            nameEn: 'My Current Location',
+            nameBn: fallbackLabel,
+            nameEn: coords.approximateCity || syncedDistrict?.nameEn || 'My Current Location',
             displayName: `বর্তমান অবস্থান (${coords.latitude.toFixed(4)}, ${coords.longitude.toFixed(4)})`,
             latitude: coords.latitude,
             longitude: coords.longitude,
+            district: resolvedDistrict,
             isHub: false,
             source: 'GPS'
           };
           this.selectFrom(fallbackLoc);
           this.nativeMobile.hapticSuccess();
         }
+
+        if (coords.isApproximate) {
+          this.gpsNotice.set('ডিভাইসে সরাসরি জিপিএস না থাকায় নেটওয়ার্কের আনুমানিক অবস্থান দেখানো হয়েছে — নিখুঁত পয়েন্টে পিন করুন।');
+        }
       },
       error: (err: any) => {
-        this.isDetectingGps.set(false);
-        const errMsg = err?.message || 'জিপিএস সংযোগ পাওয়া যায়নি। ফোনের লোকেশন অন করুন অথবা নিচে ম্যাপে স্থান পিন করুন।';
+        const errMsg = err?.message || 'জিপিএস সংযোগ পাওয়া যায়নি। ফোনের লোকেশন অন করুন অথবা ম্যাপে স্থান পিন করুন।';
         this.gpsError.set(errMsg);
       }
     });
@@ -513,12 +554,14 @@ export class FareFinderCardComponent implements OnInit {
     this.fareService.calculateFare({
       fromLocationId: from?.id,
       toLocationId: to?.id,
-      fromName: from?.displayName || fromText,
+      fromName: from?.nameBn || from?.displayName || fromText,
       fromLatitude: from?.latitude,
       fromLongitude: from?.longitude,
-      toName: to?.displayName || toText,
+      fromDistrict: from?.district || this.districtService.currentDistrict().nameEn,
+      toName: to?.nameBn || to?.displayName || toText,
       toLatitude: to?.latitude,
       toLongitude: to?.longitude,
+      toDistrict: to?.district || this.districtService.currentDistrict().nameEn,
       transportCode: this.fareService.selectedTransport(),
       manualDistanceKm: manualDist
     }).subscribe({

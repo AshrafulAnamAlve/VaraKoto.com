@@ -87,27 +87,61 @@ export class NativeMobileService {
   }
 
   /**
-   * Native device GPS location detection with high accuracy and network fallback.
+   * Native device GPS location detection with high accuracy, coarse/network fallback,
+   * and fast error/IP-network recovery across Android & Web browsers.
    */
-  async getCurrentPosition(): Promise<{ latitude: number; longitude: number }> {
+  async getCurrentPosition(): Promise<{
+    latitude: number;
+    longitude: number;
+    isApproximate?: boolean;
+    approximateCity?: string;
+  }> {
     if (this.isNative) {
+      let hasFinePermission = false;
+      let hasCoarsePermission = false;
+
       try {
         const isGranted = (p: any) => p?.location === 'granted' || p?.coarseLocation === 'granted';
-        const perm = await Geolocation.checkPermissions();
-
-        if (!isGranted(perm)) {
-          const req = await Geolocation.requestPermissions();
-          if (!isGranted(req)) {
-            throw new Error('ফোনের সেটিংসে গিয়ে VaraKoto অ্যাপের লোকেশন পারমিশন অন করুন');
+        try {
+          let perm = await Geolocation.checkPermissions();
+          if (!isGranted(perm)) {
+            perm = await Geolocation.requestPermissions({ permissions: ['location', 'coarseLocation'] });
+            if (!isGranted(perm)) {
+              throw new Error('ফোনের সেটিংসে গিয়ে VaraKoto অ্যাপের লোকেশন পারমিশন অন করুন');
+            }
+          }
+          hasFinePermission = perm?.location === 'granted';
+          hasCoarsePermission = perm?.coarseLocation === 'granted';
+        } catch (permErr: any) {
+          // NOTE: On Android, Capacitor Geolocation.checkPermissions() rejects with
+          // OS-PLUG-GLOC-0007 when GPS toggle is off; calling getCurrentPosition triggers
+          // Google Play Services' native "Turn on device location" prompt automatically.
+          const permMsg = `${permErr?.code || ''} ${permErr?.message || ''}`.toLowerCase();
+          if (permMsg.includes('denied') || permMsg.includes('gloc-0003')) {
+            throw permErr;
           }
         }
 
-        // 1. Try high accuracy with cached position support
+        // If Android 12+ granted ONLY approximate location, skip high-accuracy call so plugin
+        // doesn't fail or re-prompt for missing ACCESS_FINE_LOCATION.
+        if (hasCoarsePermission && !hasFinePermission) {
+          const coarsePos: Position = await Geolocation.getCurrentPosition({
+            enableHighAccuracy: false,
+            timeout: 7000,
+            maximumAge: 300000
+          });
+          return {
+            latitude: coarsePos.coords.latitude,
+            longitude: coarsePos.coords.longitude
+          };
+        }
+
+        // 1. Try high accuracy (short timeout so indoors falls back quickly to network/Wi-Fi)
         try {
           const pos: Position = await Geolocation.getCurrentPosition({
             enableHighAccuracy: true,
-            timeout: 10000,
-            maximumAge: 300000 // Accept positions up to 5 min old for instant return
+            timeout: 4500,
+            maximumAge: 180000
           });
 
           return {
@@ -115,17 +149,19 @@ export class NativeMobileService {
             longitude: pos.coords.longitude
           };
         } catch (highAccErr: any) {
-          // If location is disabled on the phone, throw immediately with helpful advice
-          const msg = (highAccErr?.message || '').toLowerCase();
-          if (msg.includes('disabled') || msg.includes('not enabled')) {
+          const highMsg = `${highAccErr?.code || ''} ${highAccErr?.message || ''}`.toLowerCase();
+          if (this.isNativeLocationDisabledError(highMsg)) {
             throw new Error('ফোনের জিপিএস / লোকেশন সার্ভিসটি অন করুন');
           }
+          if (this.isNativePermissionDeniedError(highMsg)) {
+            throw new Error('লোকেশন পারমিশন দেওয়া হয়নি। ফোনের সেটিংসে গিয়ে পারমিশন অন করুন অথবা ম্যাপে পিন করুন।');
+          }
 
-          // 2. Fallback to network/cell tower triangulation (works indoors)
+          // 2. Fallback to network/Wi-Fi/cell triangulation (fast indoors)
           const fallbackPos: Position = await Geolocation.getCurrentPosition({
             enableHighAccuracy: false,
-            timeout: 10000,
-            maximumAge: 600000 // 10 minutes
+            timeout: 7000,
+            maximumAge: 600000
           });
 
           return {
@@ -134,64 +170,175 @@ export class NativeMobileService {
           };
         }
       } catch (err: any) {
-        // Fallback to browser Geolocation API inside WebView if native plugin encountered issues
+        const msg = `${err?.code || ''} ${err?.message || ''}`.toLowerCase();
+        if (this.isNativeLocationDisabledError(msg)) {
+          throw new Error('ফোনের জিপিএস / লোকেশন সার্ভিসটি অন করুন');
+        }
+        if (this.isNativePermissionDeniedError(msg)) {
+          throw new Error('লোকেশন পারমিশন দেওয়া হয়নি। ফোনের সেটিংসে গিয়ে পারমিশন অন করুন অথবা ম্যাপে পিন করুন।');
+        }
+
+        // Unexpected plugin failure fallback -> try WebView geolocation or approximate IP
         try {
           return await this.getBrowserPosition();
         } catch {
-          const msg = (err?.message || '').toLowerCase();
-          if (msg.includes('disabled') || msg.includes('not enabled')) {
-            throw new Error('ফোনের জিপিএস / লোকেশন সার্ভিসটি অন করুন');
-          }
-          if (msg.includes('denied') || msg.includes('permission')) {
-            throw new Error('লোকেশন পারমিশন দেওয়া হয়নি। ফোনের সেটিংসে গিয়ে পারমিশন অন করুন অথবা ম্যাপে পিন করুন।');
-          }
           throw new Error(err?.message || 'জিপিএস অবস্থান পাওয়া যায়নি। অনুগ্রহ করে ম্যাপ থেকে পিন করুন।');
         }
       }
     }
 
-    // Web fallback
+    // Web browser flow
     return this.getBrowserPosition();
   }
 
-  private getBrowserPosition(): Promise<{ latitude: number; longitude: number }> {
-    return new Promise((resolve, reject) => {
-      if (typeof navigator === 'undefined' || !navigator.geolocation) {
-        reject(new Error('এই ডিভাইসে লোকেশন ফিচার সমর্থিত নয়'));
-        return;
+  private isNativeLocationDisabledError(msg: string): boolean {
+    return (
+      msg.includes('disabled') ||
+      msg.includes('not enabled') ||
+      msg.includes('turned off') ||
+      msg.includes('settings error') ||
+      msg.includes('enable location') ||
+      msg.includes('gloc-0007') ||
+      msg.includes('gloc-0009') ||
+      msg.includes('gloc-0016') ||
+      msg.includes('gloc-0017')
+    );
+  }
+
+  private isNativePermissionDeniedError(msg: string): boolean {
+    return (
+      msg.includes('denied') ||
+      msg.includes('permission') ||
+      msg.includes('পারমিশন') ||
+      msg.includes('gloc-0003')
+    );
+  }
+
+  private async getBrowserPosition(): Promise<{
+    latitude: number;
+    longitude: number;
+    isApproximate?: boolean;
+    approximateCity?: string;
+  }> {
+    if (typeof navigator === 'undefined' || !navigator.geolocation) {
+      throw new Error('এই ডিভাইসে লোকেশন ফিচার সমর্থিত নয়');
+    }
+
+    if (typeof window !== 'undefined' && window.isSecureContext === false) {
+      throw new Error('নিরাপদ সংযোগ (HTTPS) ছাড়া ব্রাউজারে লোকেশন কাজ করে না। ম্যাপ থেকে স্থান পিন করুন।');
+    }
+
+    // Fail fast if browser explicitly blocked location permission for this origin
+    try {
+      if (navigator.permissions && typeof navigator.permissions.query === 'function') {
+        const permStatus = await navigator.permissions.query({ name: 'geolocation' as PermissionName });
+        if (permStatus.state === 'denied') {
+          throw new Error('ব্রাউজারে লোকেশন পারমিশন ব্লক করা আছে। অ্যাড্রেস বারের লোকেশন আইকন থেকে অনুমতি দিন অথবা ম্যাপে পিন করুন।');
+        }
+      }
+    } catch (permErr: any) {
+      if (permErr?.message?.includes('পারমিশন')) {
+        throw permErr;
+      }
+      // Ignore Permissions API unsupported errors (e.g., older Safari / Firefox)
+    }
+
+    try {
+      const pos = await this.requestBrowserCoords(true, 5000, 120000);
+      return {
+        latitude: pos.coords.latitude,
+        longitude: pos.coords.longitude
+      };
+    } catch (err: any) {
+      // Explicit permission denial -> do NOT retry or spoof
+      if (err?.code === 1) {
+        throw new Error('ব্রাউজার বা ডিভাইসে লোকেশন পারমিশন দেওয়া হয়নি। অনুমতি দিন অথবা ম্যাপে পিন করুন।');
       }
 
-      navigator.geolocation.getCurrentPosition(
-        (pos) => {
-          resolve({
-            latitude: pos.coords.latitude,
-            longitude: pos.coords.longitude
-          });
-        },
-        (err) => {
-          // If high accuracy failed in browser, try low accuracy
-          navigator.geolocation.getCurrentPosition(
-            (fallbackPos) => {
-              resolve({
-                latitude: fallbackPos.coords.latitude,
-                longitude: fallbackPos.coords.longitude
-              });
-            },
-            () => {
-              if (err.code === 1) {
-                reject(new Error('ব্রাউজার বা ডিভাইসে লোকেশন পারমিশন দেওয়া হয়নি'));
-              } else if (err.code === 2) {
-                reject(new Error('ফোনের জিপিএস / লোকেশন সার্ভিসটি অন করুন'));
-              } else {
-                reject(new Error('লোকেশন অবস্থান পেতে সময় বেশি লাগছে। ম্যাপ থেকে পিন করুন।'));
-              }
-            },
-            { enableHighAccuracy: false, timeout: 10000, maximumAge: 300000 }
-          );
-        },
-        { enableHighAccuracy: true, timeout: 9000, maximumAge: 180000 }
-      );
+      // Retry quickly with low accuracy (Wi-Fi / OS location provider)
+      try {
+        const fallbackPos = await this.requestBrowserCoords(false, 5500, 600000);
+        return {
+          latitude: fallbackPos.coords.latitude,
+          longitude: fallbackPos.coords.longitude
+        };
+      } catch (err2: any) {
+        if (err2?.code === 1) {
+          throw new Error('ব্রাউজার বা ডিভাইসে লোকেশন পারমিশন দেওয়া হয়নি। অনুমতি দিন অথবা ম্যাপে পিন করুন।');
+        }
+
+        // On desktop / OS location unavailable (code 2 or 3), try approximate IP geolocation in BD
+        const ipFallback = await this.getApproximateIpPositionInBangladesh();
+        if (ipFallback) {
+          return ipFallback;
+        }
+
+        const effectiveCode = err2?.code ?? err?.code;
+        if (effectiveCode === 2) {
+          throw new Error('ফোনের জিপিএস / লোকেশন সার্ভিসটি অন করুন অথবা ম্যাপ থেকে পিন করুন।');
+        }
+        throw new Error('লোকেশন অবস্থান পেতে সময় বেশি লাগছে। ম্যাপ থেকে পিন করুন।');
+      }
+    }
+  }
+
+  private requestBrowserCoords(
+    enableHighAccuracy: boolean,
+    timeout: number,
+    maximumAge: number
+  ): Promise<GeolocationPosition> {
+    return new Promise((resolve, reject) => {
+      navigator.geolocation.getCurrentPosition(resolve, reject, {
+        enableHighAccuracy,
+        timeout,
+        maximumAge
+      });
     });
+  }
+
+  private async getApproximateIpPositionInBangladesh(): Promise<{
+    latitude: number;
+    longitude: number;
+    isApproximate: boolean;
+    approximateCity?: string;
+  } | null> {
+    if (typeof fetch !== 'function') return null;
+
+    const endpoints = [
+      'https://get.geojs.io/v1/ip/geo.json',
+      'https://ipwho.is/'
+    ];
+
+    for (const url of endpoints) {
+      const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
+      const timer = controller ? setTimeout(() => controller.abort(), 3000) : null;
+      try {
+        const resp = await fetch(url, {
+          signal: controller?.signal,
+          headers: { Accept: 'application/json' }
+        });
+        if (!resp.ok) continue;
+        const data: any = await resp.json();
+        const lat = Number(data?.latitude);
+        const lng = Number(data?.longitude);
+        const countryCode = String(data?.country_code || data?.countryCode || '').toUpperCase();
+        const withinBd = lat >= 20.0 && lat <= 27.0 && lng >= 88.0 && lng <= 93.0;
+        if (Number.isFinite(lat) && Number.isFinite(lng) && withinBd && (!countryCode || countryCode === 'BD')) {
+          return {
+            latitude: lat,
+            longitude: lng,
+            isApproximate: true,
+            approximateCity: typeof data?.city === 'string' && data.city.trim() ? data.city.trim() : undefined
+          };
+        }
+      } catch {
+        // Try next provider silently
+      } finally {
+        if (timer) clearTimeout(timer);
+      }
+    }
+
+    return null;
   }
 
   /**

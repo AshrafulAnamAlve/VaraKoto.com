@@ -1,9 +1,9 @@
 import { Injectable, inject } from '@angular/core';
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { Observable, from, of } from 'rxjs';
-import { catchError, map } from 'rxjs/operators';
+import { catchError, map, switchMap } from 'rxjs/operators';
 import { LocationDto, DistanceResultDto } from '../models/location.model';
-import { DISTRICT_HUBS } from '../data/districts.data';
+import { BANGLADESH_DISTRICTS, DISTRICT_HUBS } from '../data/districts.data';
 import { environment } from '../../../environments/environment';
 import { NativeMobileService } from './native-mobile.service';
 
@@ -36,7 +36,7 @@ export class LocationService {
    */
   searchLocalHubs(query: string, districtId?: string, limit: number = 8): LocationDto[] {
     if (!query || query.trim().length === 0) return [];
-    const q = query.trim().toLowerCase();
+    const q = query.normalize('NFC').trim().toLowerCase();
     const qBnDigits = this.toBanglaDigits(q);
     const qEnDigits = this.toEnglishDigits(q);
 
@@ -269,11 +269,11 @@ export class LocationService {
 
     for (const loc of allHubsList) {
       let score = 0;
-      const bn = (loc.nameBn || '').toLowerCase();
-      const en = (loc.nameEn || '').toLowerCase();
-      const dn = (loc.displayName || '').toLowerCase();
-      const thana = (loc.thana || '').toLowerCase();
-      const dist = (loc.district || '').toLowerCase();
+      const bn = (loc.nameBn || '').normalize('NFC').toLowerCase();
+      const en = (loc.nameEn || '').normalize('NFC').toLowerCase();
+      const dn = (loc.displayName || '').normalize('NFC').toLowerCase();
+      const thana = (loc.thana || '').normalize('NFC').toLowerCase();
+      const dist = (loc.district || '').normalize('NFC').toLowerCase();
 
       const bnEnDigits = this.toEnglishDigits(bn);
       const enBnDigits = this.toBanglaDigits(en);
@@ -471,16 +471,178 @@ export class LocationService {
   }
 
   reverse(lat: number, lng: number): Observable<LocationDto | null> {
+    const withinBd = lat >= 20.0 && lat <= 27.0 && lng >= 88.0 && lng <= 93.0;
+    if (!withinBd) {
+      return this.reversePhotonDirect(lat, lng).pipe(
+        catchError(() => of(null))
+      );
+    }
+
     const params = new HttpParams()
       .set('lat', lat.toString())
       .set('lng', lng.toString());
 
     return this.http.get<LocationDto>(`${this.apiUrl}/locations/reverse`, { params }).pipe(
+      switchMap((loc) => {
+        if (loc && loc.source !== 'Coordinate') {
+          return of(this.enrichBangladeshDistrict(loc, lat, lng));
+        }
+        return this.reverseClientFallback(lat, lng).pipe(
+          map(fallback => fallback ?? (loc ? this.enrichBangladeshDistrict(loc, lat, lng) : null))
+        );
+      }),
       catchError(error => {
-        console.warn('Reverse geocoding error:', error);
-        return of(null);
+        console.warn('Reverse geocoding error, trying client fallback:', error);
+        return this.reverseClientFallback(lat, lng);
       })
     );
+  }
+
+  private reverseClientFallback(lat: number, lng: number): Observable<LocationDto | null> {
+    const localHubMatch = this.findNearestLocalHub(lat, lng);
+    if (localHubMatch && localHubMatch.distanceKm <= 0.45) {
+      return of(this.enrichBangladeshDistrict(localHubMatch.hub, lat, lng));
+    }
+
+    return this.reversePhotonDirect(lat, lng).pipe(
+      map((photonLoc) => {
+        if (photonLoc) {
+          return this.enrichBangladeshDistrict(photonLoc, lat, lng);
+        }
+        if (localHubMatch && localHubMatch.distanceKm <= 2.5) {
+          const hub = localHubMatch.hub;
+          return this.enrichBangladeshDistrict({
+            nameBn: `${hub.nameBn} এলাকা`,
+            nameEn: `${hub.nameEn} Area`,
+            displayName: `${hub.nameBn} এলাকা${hub.district ? ', ' + hub.district : ''}`,
+            latitude: lat,
+            longitude: lng,
+            district: hub.district,
+            thana: hub.thana,
+            isHub: false,
+            source: 'LocalHubProximity'
+          }, lat, lng);
+        }
+        const nearestDist = this.findNearestBangladeshDistrict(lat, lng);
+        if (nearestDist) {
+          return {
+            nameBn: `${nearestDist.nameBn} (${lat.toFixed(3)}, ${lng.toFixed(3)})`,
+            nameEn: `${nearestDist.nameEn} (${lat.toFixed(3)}, ${lng.toFixed(3)})`,
+            displayName: `${nearestDist.nameBn} (${nearestDist.nameEn})`,
+            latitude: lat,
+            longitude: lng,
+            district: nearestDist.nameEn,
+            isHub: false,
+            source: 'Coordinate'
+          };
+        }
+        return null;
+      }),
+      catchError(() => {
+        if (localHubMatch && localHubMatch.distanceKm <= 2.5) {
+          const hub = localHubMatch.hub;
+          return of(this.enrichBangladeshDistrict({
+            nameBn: `${hub.nameBn} এলাকা`,
+            nameEn: `${hub.nameEn} Area`,
+            displayName: `${hub.nameBn} এলাকা${hub.district ? ', ' + hub.district : ''}`,
+            latitude: lat,
+            longitude: lng,
+            district: hub.district,
+            thana: hub.thana,
+            isHub: false,
+            source: 'LocalHubProximity'
+          }, lat, lng));
+        }
+        const nearestDist = this.findNearestBangladeshDistrict(lat, lng);
+        return of(nearestDist ? {
+          nameBn: `${nearestDist.nameBn} (${lat.toFixed(3)}, ${lng.toFixed(3)})`,
+          nameEn: `${nearestDist.nameEn} (${lat.toFixed(3)}, ${lng.toFixed(3)})`,
+          displayName: `${nearestDist.nameBn} (${nearestDist.nameEn})`,
+          latitude: lat,
+          longitude: lng,
+          district: nearestDist.nameEn,
+          isHub: false,
+          source: 'Coordinate'
+        } : null);
+      })
+    );
+  }
+
+  private reversePhotonDirect(lat: number, lng: number): Observable<LocationDto | null> {
+    const url = `https://photon.komoot.io/reverse?lat=${encodeURIComponent(lat.toString())}&lon=${encodeURIComponent(lng.toString())}`;
+    return this.http.get<any>(url).pipe(
+      map((data) => {
+        const feature = data?.features?.[0];
+        if (!feature) return null;
+        const props = feature.properties || {};
+        const name = (props.name || props.street || props.district || props.city || props.county || '').toString().trim();
+        if (!name) return null;
+        const district = (props.city || props.county || props.state || '').toString().trim() || undefined;
+        return {
+          nameEn: name,
+          nameBn: name,
+          displayName: district ? `${name}, ${district}` : name,
+          latitude: lat,
+          longitude: lng,
+          district,
+          isHub: false,
+          source: 'Geocoding'
+        } as LocationDto;
+      }),
+      catchError(() => of(null))
+    );
+  }
+
+  private findNearestLocalHub(lat: number, lng: number): { hub: LocationDto; distanceKm: number } | null {
+    let bestHub: LocationDto | null = null;
+    let bestKm = Infinity;
+
+    for (const hubs of Object.values(DISTRICT_HUBS)) {
+      for (const hub of hubs) {
+        const km = this.straightDistanceKm(lat, lng, hub.latitude, hub.longitude);
+        if (km < bestKm) {
+          bestKm = km;
+          bestHub = hub;
+        }
+      }
+    }
+
+    return bestHub ? { hub: bestHub, distanceKm: bestKm } : null;
+  }
+
+  private findNearestBangladeshDistrict(lat: number, lng: number) {
+    if (lat < 20.0 || lat > 27.0 || lng < 88.0 || lng > 93.0) {
+      return null;
+    }
+    let best = BANGLADESH_DISTRICTS[0];
+    let bestKm = Infinity;
+    for (const d of BANGLADESH_DISTRICTS) {
+      const km = this.straightDistanceKm(lat, lng, d.center.lat, d.center.lng);
+      if (km < bestKm) {
+        bestKm = km;
+        best = d;
+      }
+    }
+    return best;
+  }
+
+  private enrichBangladeshDistrict(loc: LocationDto, lat: number, lng: number): LocationDto {
+    if (loc.district && loc.district.toLowerCase() !== 'bangladesh') {
+      return loc;
+    }
+    const nearestDist = this.findNearestBangladeshDistrict(lat, lng);
+    return nearestDist ? { ...loc, district: nearestDist.nameEn } : loc;
+  }
+
+  private straightDistanceKm(lat1: number, lon1: number, lat2: number, lon2: number): number {
+    const R = 6371;
+    const dLat = (lat2 - lat1) * Math.PI / 180;
+    const dLon = (lon2 - lon1) * Math.PI / 180;
+    const a =
+      Math.sin(dLat / 2) * Math.sin(dLat / 2) +
+      Math.cos(lat1 * Math.PI / 180) * Math.cos(lat2 * Math.PI / 180) *
+      Math.sin(dLon / 2) * Math.sin(dLon / 2);
+    return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
   }
 
   getDistance(
@@ -514,7 +676,12 @@ export class LocationService {
     );
   }
 
-  detectBrowserLocation(): Observable<{ latitude: number; longitude: number }> {
+  detectBrowserLocation(): Observable<{
+    latitude: number;
+    longitude: number;
+    isApproximate?: boolean;
+    approximateCity?: string;
+  }> {
     return from(this.nativeMobile.getCurrentPosition());
   }
 

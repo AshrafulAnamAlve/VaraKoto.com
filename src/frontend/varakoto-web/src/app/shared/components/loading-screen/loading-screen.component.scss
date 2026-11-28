@@ -216,7 +216,7 @@
 .road-container {
   position: relative;
   width: min(320px, 86vw);
-  height: 48px;
+  height: 60px;
   overflow: hidden;
   margin-top: 6px;
   z-index: 2;
@@ -236,7 +236,7 @@
     position: absolute;
     left: 8px;
     right: 8px;
-    bottom: 6px;
+    bottom: 6.5px;
     height: 3px;
     background-image: repeating-linear-gradient(90deg, #FFC93C 0, #FFC93C 16px, transparent 16px, transparent 32px);
     animation: dash 0.5s linear infinite;
@@ -244,23 +244,28 @@
 
   .drive {
     position: absolute;
-    bottom: 10px;
-    left: -14%;
+    bottom: 12px;
+    left: -56px;
     width: 48px;
-    height: 30px;
+    height: 44px;
     animation: drive 3.2s linear infinite;
+    will-change: left;
 
     .mini-car {
       width: 48px;
       height: 44px;
       display: block;
-      margin-top: -14px;
+      animation: miniCarBounce 0.42s ease-in-out infinite;
     }
   }
 }
 
 /* Dark Mode Adjustments */
-[data-theme="dark"] {
+:host-context([data-theme="dark"]) {
+  .vk-skyline {
+    color: #37E6A3;
+    opacity: 0.14;
+  }
   .logo-title {
     .v {
       color: #34D399;
@@ -271,7 +276,35 @@
   }
   .road-container .road-track {
     background: #0B2420;
-    border-color: rgba(255, 246, 229, 0.15);
+    border-color: rgba(255, 246, 229, 0.16);
+  }
+  .car-body {
+    fill: #FFF6E5;
+    stroke: #37E6A3;
+  }
+  .car-window {
+    fill: #0B4F44;
+    stroke: #0B4F44;
+  }
+  .roof-box {
+    fill: #FFC93C;
+    stroke: #07221E;
+  }
+  .roof-qm {
+    stroke: #0B4F44;
+  }
+  .roof-dot {
+    fill: #0B4F44;
+  }
+  .car-pole {
+    stroke: #8CE6C8;
+  }
+  .wheel-tire {
+    fill: #0E2B26;
+    stroke: #FFF6E5;
+  }
+  .qm.q3 {
+    fill: #34D399;
   }
 }
 
@@ -314,7 +347,7 @@
 
   .road-container {
     width: min(260px, 82vw);
-    height: 40px;
+    height: 52px;
     margin-top: 4px;
 
     .road-track {
@@ -328,14 +361,14 @@
     }
 
     .drive {
-      bottom: 8px;
-      width: 40px;
-      height: 26px;
+      bottom: 10px;
+      left: -50px;
+      width: 42px;
+      height: 38px;
 
       .mini-car {
-        width: 40px;
-        height: 36px;
-        margin-top: -10px;
+        width: 42px;
+        height: 38px;
       }
     }
   }
@@ -376,6 +409,11 @@
 }
 
 @keyframes carb {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-2px); }
+}
+
+@keyframes miniCarBounce {
   0%, 100% { transform: translateY(0); }
   50% { transform: translateY(-1.5px); }
 }
@@ -418,12 +456,12 @@
 
 @keyframes dash {
   from { background-position: 0 0; }
-  to { background-position: -36px 0; }
+  to { background-position: -32px 0; }
 }
 
 @keyframes drive {
-  from { left: -14%; }
-  to { left: 100%; }
+  from { left: -56px; }
+  to { left: calc(100% + 6px); }
 }
 
 @keyframes drift {
@@ -438,7 +476,7 @@
 
 /* Reduced Motion */
 @media (prefers-reduced-motion: reduce) {
-  .hb, .shadow, .arm, .look, .drop, .carb, .qm, .tag, .p1, .p2, .bulb, .msg, .dash, .drive, .cloud, .rise {
+  .hb, .shadow, .arm, .look, .drop, .carb, .mini-car, .qm, .tag, .p1, .p2, .bulb, .msg, .dash, .drive, .cloud, .rise {
     animation: none;
   }
   .qm, .p1, .msg, .rise {

@@ -96,30 +96,9 @@
     </div>
   </header>
 
-  <!-- Main Fare Content Area (Untouched core section) -->
+  <!-- Main Fare Content Area -->
   <main class="app-main">
     <div class="main-container" [class.has-result]="fareService.latestResult() !== null">
-      <!-- Prominent Web App Download Banner (Visible on Web only, hidden in native app) -->
-      @if (!nativeMobile.isNative) {
-        <div class="web-download-banner">
-          <div class="banner-inner">
-            <div class="banner-left">
-              <span class="banner-badge">নতুন</span>
-              <span class="banner-icon">📱</span>
-              <div class="banner-text">
-                <strong class="banner-title">VaraKoto অফিসিয়াল অ্যান্ড্রয়েড অ্যাপ এখন লাইভ!</strong>
-                <span class="banner-desc">মোবাইলে আরও দ্রুত ও সহজে নির্ভরযোগ্য ভাড়া জানতে অ্যাপটি ইনস্টল করুন</span>
-              </div>
-            </div>
-            <a routerLink="/download" class="banner-cta-btn" title="VaraKoto APK ডাউনলোড">
-              <span class="btn-icon">📲</span>
-              <span>অ্যাপ ডাউনলোড (APK)</span>
-              <span class="btn-arrow">➔</span>
-            </a>
-          </div>
-        </div>
-      }
-
       <div class="main-layout-grid">
         <!-- Animated Route Map Panel (LEFT) -->
         <div class="map-column" [class.is-collapsed]="isMapCollapsed()">
@@ -266,6 +245,27 @@
           }
         </div>
       </div>
+
+      <!-- Desktop Web App Download Banner (Positioned below the main search fold) -->
+      @if (!nativeMobile.isNative) {
+        <div class="web-download-banner">
+          <div class="banner-inner">
+            <div class="banner-left">
+              <span class="banner-badge">নতুন</span>
+              <span class="banner-icon">📱</span>
+              <div class="banner-text">
+                <strong class="banner-title">VaraKoto অফিসিয়াল অ্যান্ড্রয়েড অ্যাপ এখন লাইভ!</strong>
+                <span class="banner-desc">মোবাইলে আরও দ্রুত ও সহজে নির্ভরযোগ্য ভাড়া জানতে অ্যাপটি ইনস্টল করুন</span>
+              </div>
+            </div>
+            <a routerLink="/download" class="banner-cta-btn" title="VaraKoto APK ডাউনলোড">
+              <span class="btn-icon">📲</span>
+              <span>অ্যাপ ডাউনলোড (APK)</span>
+              <span class="btn-arrow">➔</span>
+            </a>
+          </div>
+        </div>
+      }
     </div>
   </main>
 
@@ -276,7 +276,7 @@
         <a routerLink="/download" class="footer-download-btn" title="VaraKoto মোবাইল অ্যাপ ডাউনলোড">
           <span class="btn-icon">📲</span>
           <span>VaraKoto অফিসিয়াল অ্যান্ড্রয়েড অ্যাপ ডাউনলোড করুন</span>
-          <span class="footer-apk-badge">APK v1.0.0</span>
+          <span class="footer-apk-badge">APK v1.1.8</span>
         </a>
       </div>
       <p class="footer-text">

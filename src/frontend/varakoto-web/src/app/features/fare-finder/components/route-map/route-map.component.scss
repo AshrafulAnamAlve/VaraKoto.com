@@ -10,9 +10,9 @@
 .map {
   position: relative;
   width: 100%;
-  height: calc(100vh - 64px - 48px);
-  min-height: 520px;
-  max-height: 880px;
+  height: clamp(440px, calc(100vh - 108px), 680px);
+  min-height: 440px;
+  max-height: 760px;
   border-radius: 28px;
   overflow: hidden;
   background: #000000;

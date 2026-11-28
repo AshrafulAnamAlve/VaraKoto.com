@@ -415,6 +415,34 @@ public class FareCalculationTests : IDisposable
         Assert.True(result.PrimaryFare.EstimatedMinFare > 0);
     }
 
+    [Fact]
+    public async Task CalculateFare_WithDistrictMetadata_PreservesDistrictsOnResolvedLocations()
+    {
+        var calcService = new FareCalculationService(
+            _context,
+            new FakeLocationService(),
+            new FakeRouteService(6.0m, 20m),
+            NullLogger<FareCalculationService>.Instance);
+
+        var request = new FareCalculationRequestDto
+        {
+            FromName = "আগ্রাবাদ",
+            FromLatitude = 22.3276m,
+            FromLongitude = 91.8123m,
+            FromDistrict = "Chattogram",
+            ToName = "জিইসি মোড়",
+            ToLatitude = 22.3585m,
+            ToLongitude = 91.8222m,
+            ToDistrict = "Chattogram",
+            TransportCode = "bus"
+        };
+
+        var result = await calcService.CalculateFareAsync(request, CancellationToken.None);
+
+        Assert.Equal("Chattogram", result.FromLocation.District);
+        Assert.Equal("Chattogram", result.ToLocation.District);
+    }
+
     public void Dispose()
     {
         _context.Dispose();
@@ -445,6 +473,11 @@ public class FareCalculationTests : IDisposable
     private class FakeLocationService : ILocationService
     {
         public Task<IReadOnlyList<LocationDto>> SearchLocationsAsync(string query, int limit = 8, CancellationToken cancellationToken = default)
+        {
+            return Task.FromResult<IReadOnlyList<LocationDto>>([]);
+        }
+
+        public Task<IReadOnlyList<LocationDto>> SearchLocationsAsync(string query, int limit, string? district, CancellationToken cancellationToken = default)
         {
             return Task.FromResult<IReadOnlyList<LocationDto>>([]);
         }

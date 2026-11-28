@@ -45,33 +45,33 @@
         <path d="M130 -4 V4 M95 12 L101 18 M165 12 L159 18 M87 40 H95 M165 40 H173" stroke="#17302B" stroke-width="3.5" stroke-linecap="round" fill="none"></path>
       </g>
 
-      <!-- Bouncing Car and Pole -->
+      <!-- Bouncing Car, Pole, and Swinging Fare Tag -->
       <g class="carb">
-        <path d="M320 118 V190" stroke="#17302B" stroke-width="4" stroke-linecap="round" fill="none"></path>
+        <path class="car-pole" d="M320 112 V190" stroke="#17302B" stroke-width="4" stroke-linecap="round" fill="none"></path>
         <g transform="translate(232 179) scale(1.35)">
-          <rect x="50" y="8" width="30" height="22" rx="6" fill="#E5570A" stroke="#17302B" stroke-width="3"></rect>
-          <path d="M58 16 C58 11 72 11 72 16 C72 20 65 20 65 24" fill="none" stroke="#FFF6E5" stroke-width="3" stroke-linecap="round"></path>
-          <circle cx="65" cy="27.5" r="1.8" fill="#FFF6E5"></circle>
-          <path d="M30 56 L45 36 Q47 30 54 30 L82 30 Q89 30 92 36 L104 56 Z" fill="#0B4F44" stroke="#17302B" stroke-width="3" stroke-linejoin="round"></path>
-          <rect x="8" y="54" width="104" height="34" rx="14" fill="#0B4F44" stroke="#17302B" stroke-width="3"></rect>
-          <path d="M42 54 L52 38 L66 38 L66 54 Z M72 54 L72 38 L82 38 L90 54 Z" fill="#FFF6E5" stroke="#FFF6E5" stroke-width="3" stroke-linejoin="round"></path>
+          <rect class="roof-box" x="50" y="8" width="30" height="22" rx="6" fill="#E5570A" stroke="#17302B" stroke-width="3"></rect>
+          <path class="roof-qm" d="M58 16 C58 11 72 11 72 16 C72 20 65 20 65 24" fill="none" stroke="#FFF6E5" stroke-width="3" stroke-linecap="round"></path>
+          <circle class="roof-dot" cx="65" cy="27.5" r="1.8" fill="#FFF6E5"></circle>
+          <path class="car-body" d="M30 56 L45 36 Q47 30 54 30 L82 30 Q89 30 92 36 L104 56 Z" fill="#0B4F44" stroke="#17302B" stroke-width="3" stroke-linejoin="round"></path>
+          <rect class="car-body" x="8" y="54" width="104" height="34" rx="14" fill="#0B4F44" stroke="#17302B" stroke-width="3"></rect>
+          <path class="car-window" d="M42 54 L52 38 L66 38 L66 54 Z M72 54 L72 38 L82 38 L90 54 Z" fill="#FFF6E5" stroke="#FFF6E5" stroke-width="3" stroke-linejoin="round"></path>
           <rect x="102" y="62" width="8" height="8" rx="3" fill="#FFC93C"></rect>
           <rect x="10" y="62" width="8" height="8" rx="3" fill="#E5570A"></rect>
-          <circle cx="32" cy="90" r="14" fill="#17302B" stroke="#FFF6E5" stroke-width="3"></circle>
+          <circle class="wheel-tire" cx="32" cy="90" r="14" fill="#17302B" stroke="#FFF6E5" stroke-width="3"></circle>
           <circle cx="32" cy="90" r="6" fill="#FFC93C"></circle>
-          <circle cx="90" cy="90" r="14" fill="#17302B" stroke="#FFF6E5" stroke-width="3"></circle>
+          <circle class="wheel-tire" cx="90" cy="90" r="14" fill="#17302B" stroke="#FFF6E5" stroke-width="3"></circle>
           <circle cx="90" cy="90" r="6" fill="#FFC93C"></circle>
         </g>
-      </g>
 
-      <!-- Swinging Fare Price Tag -->
-      <g class="tag">
-        <path d="M320 112 L338 138" stroke="#17302B" stroke-width="3" fill="none"></path>
-        <circle cx="320" cy="112" r="5" fill="#FFF6E5" stroke="#17302B" stroke-width="3"></circle>
-        <rect x="312" y="134" width="92" height="44" rx="12" fill="#FFC93C" stroke="#17302B" stroke-width="4"></rect>
-        <circle cx="324" cy="146" r="4" fill="#FFF6E5" stroke="#17302B" stroke-width="2.5"></circle>
-        <text class="p1" x="360" y="166" text-anchor="middle" font-family="'Baloo Da 2',sans-serif" font-weight="800" font-size="26" fill="#17302B">৳ ?</text>
-        <text class="p2" x="362" y="165" text-anchor="middle" font-family="'Baloo Da 2',sans-serif" font-weight="800" font-size="17" fill="#17302B">৳ ৫,০০০</text>
+        <!-- Swinging Fare Price Tag (anchored to pole top) -->
+        <g class="tag">
+          <path class="car-pole" d="M320 112 L338 138" stroke="#17302B" stroke-width="3" fill="none"></path>
+          <circle cx="320" cy="112" r="5" fill="#FFF6E5" stroke="#17302B" stroke-width="3"></circle>
+          <rect x="312" y="134" width="92" height="44" rx="12" fill="#FFC93C" stroke="#17302B" stroke-width="4"></rect>
+          <circle cx="324" cy="146" r="4" fill="#FFF6E5" stroke="#17302B" stroke-width="2.5"></circle>
+          <text class="p1" x="360" y="166" text-anchor="middle" font-family="'Baloo Da 2',sans-serif" font-weight="800" font-size="26" fill="#17302B">৳ ?</text>
+          <text class="p2" x="362" y="165" text-anchor="middle" font-family="'Baloo Da 2',sans-serif" font-weight="800" font-size="17" fill="#17302B">৳ ৫,০০০</text>
+        </g>
       </g>
 
       <!-- Character Body & Bobbing Motion -->
@@ -147,17 +147,17 @@
       <div class="dash"></div>
       <div class="drive">
         <svg viewBox="0 0 120 110" class="mini-car" aria-hidden="true">
-          <rect x="50" y="8" width="30" height="22" rx="6" fill="#E5570A"></rect>
-          <path d="M58 16 C58 11 72 11 72 16 C72 20 65 20 65 24" fill="none" stroke="#FFF6E5" stroke-width="3" stroke-linecap="round"></path>
-          <circle cx="65" cy="27.5" r="1.8" fill="#FFF6E5"></circle>
-          <path d="M30 56 L45 36 Q47 30 54 30 L82 30 Q89 30 92 36 L104 56 Z" fill="#0B4F44"></path>
-          <rect x="8" y="54" width="104" height="34" rx="14" fill="#0B4F44"></rect>
-          <path d="M42 54 L52 38 L66 38 L66 54 Z M72 54 L72 38 L82 38 L90 54 Z" fill="#FFF6E5" stroke="#FFF6E5" stroke-width="3" stroke-linejoin="round"></path>
+          <rect class="roof-box" x="50" y="8" width="30" height="22" rx="6" fill="#E5570A"></rect>
+          <path class="roof-qm" d="M58 16 C58 11 72 11 72 16 C72 20 65 20 65 24" fill="none" stroke="#FFF6E5" stroke-width="3" stroke-linecap="round"></path>
+          <circle class="roof-dot" cx="65" cy="27.5" r="1.8" fill="#FFF6E5"></circle>
+          <path class="car-body" d="M30 56 L45 36 Q47 30 54 30 L82 30 Q89 30 92 36 L104 56 Z" fill="#0B4F44"></path>
+          <rect class="car-body" x="8" y="54" width="104" height="34" rx="14" fill="#0B4F44"></rect>
+          <path class="car-window" d="M42 54 L52 38 L66 38 L66 54 Z M72 54 L72 38 L82 38 L90 54 Z" fill="#FFF6E5" stroke="#FFF6E5" stroke-width="3" stroke-linejoin="round"></path>
           <rect x="102" y="62" width="8" height="8" rx="3" fill="#FFC93C"></rect>
           <rect x="10" y="62" width="8" height="8" rx="3" fill="#E5570A"></rect>
-          <circle cx="32" cy="90" r="14" fill="#17302B" stroke="#FFF6E5" stroke-width="3"></circle>
+          <circle class="wheel-tire" cx="32" cy="90" r="14" fill="#17302B" stroke="#FFF6E5" stroke-width="3"></circle>
           <circle cx="32" cy="90" r="6" fill="#FFC93C"></circle>
-          <circle cx="90" cy="90" r="14" fill="#17302B" stroke="#FFF6E5" stroke-width="3"></circle>
+          <circle class="wheel-tire" cx="90" cy="90" r="14" fill="#17302B" stroke="#FFF6E5" stroke-width="3"></circle>
           <circle cx="90" cy="90" r="6" fill="#FFC93C"></circle>
         </svg>
       </div>

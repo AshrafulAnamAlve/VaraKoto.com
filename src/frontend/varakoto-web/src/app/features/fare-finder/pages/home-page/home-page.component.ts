@@ -204,6 +204,7 @@ export class HomePageComponent implements OnInit, OnDestroy {
 
   showFinder(): void {
     this.selectedRouteOverride.set(null);
+    this.fareService.setRouteMode('best');
     this.nativeMobile.hapticSelection();
     this.activeNavTab.set('finder');
     this.currentView.set('finder');

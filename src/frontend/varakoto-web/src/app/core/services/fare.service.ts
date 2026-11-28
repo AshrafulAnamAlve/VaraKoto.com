@@ -66,6 +66,24 @@ export class FareService {
     };
 
     return this.http.post<FareCalculationResultModel>(`${this.apiUrl}/calculate`, payload).pipe(
+      map((result) => {
+        if (!result) return result;
+        const enrichedFrom = (!result.fromLocation?.district && request.fromDistrict)
+          ? { ...result.fromLocation, district: request.fromDistrict }
+          : result.fromLocation;
+        const enrichedTo = (!result.toLocation?.district && request.toDistrict)
+          ? { ...result.toLocation, district: request.toDistrict }
+          : result.toLocation;
+
+        if (enrichedFrom !== result.fromLocation || enrichedTo !== result.toLocation) {
+          return {
+            ...result,
+            fromLocation: enrichedFrom,
+            toLocation: enrichedTo
+          };
+        }
+        return result;
+      }),
       tap((result) => {
         this.latestResult.set(result);
       }),

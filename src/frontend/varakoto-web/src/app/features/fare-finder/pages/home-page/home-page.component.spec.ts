@@ -143,10 +143,12 @@ describe('HomePageComponent', () => {
     fareService.latestResult.set(mockResult);
     fixture.detectChanges();
 
+    fareService.setRouteMode('alt');
     component.showFinder();
     fixture.detectChanges();
 
     expect(fareService.latestResult()).toBeNull();
+    expect(fareService.selectedRouteMode()).toBe('best');
     const compiled = fixture.nativeElement as HTMLElement;
     expect(compiled.querySelector('app-fare-finder-card')).toBeTruthy();
   });
